@@ -40,7 +40,15 @@ Se publica en GitHub Pages y se instala desde el navegador en Android o iPhone.
 - Clásicos y avanzados: breaks de estilo Funky Drummer y Amen, half-time shuffles, Motown, train beat, grooves lineales y de paradiddle, Mozambique, songo, baião, blast beats, trap con fusas, compases de 5/4, 7/8, 7/4, 9/8 y 11/8, y polirritmias 3:4 y 4:3.
 - Escuchar, abrir en el beat maker, favoritos, búsqueda, filtros por estilo y nivel, y grooves propios (guardar, duplicar, renombrar, eliminar).
 
-**Ajustes**
+**Afinador de guitarra y bajo** (pestaña *Afinador*)
+- Guitarra (estándar, drop D, medio tono y un tono abajo, drop C, DADGAD, abierta de Sol, 7 cuerdas), bajo (4, 5 y 6 cuerdas, drop D, medio tono abajo) y modo cromático para cualquier instrumento.
+- Aguja en cents, nota y frecuencia, cuerda detectada y aviso de "tensa" o "afloja". Tono de referencia al tocar cada cuerda.
+- La4 ajustable (415–466 Hz) y notación Do-Re-Mi o C-D-E.
+- Detección con el McLeod Pitch Method ([pitchy](https://github.com/ianprime0509/pitchy), MIT). Si el micrófono capta mejor el segundo armónico de una cuerda grave (habitual en el bajo con el micrófono del móvil), la lectura se asigna igualmente a su cuerda.
+- El micrófono solo se abre al pulsar *Empezar a afinar* y se cierra al salir de la pestaña. El sonido se analiza en el dispositivo: no se graba ni se envía.
+
+**Ajustes** (botón del engranaje, arriba a la derecha)
+- Volumen general hasta el 150 %, con un limitador final que evita la distorsión.
 - Tema oscuro/claro, destello visual en el 1, pantalla siempre encendida, compensación visual de latencia.
 - Atajos personalizables (por defecto: `Espacio` play/pausa, `↑/↓` ±1 BPM, `Mayús+↑/↓` ±5, `T` tap, `R` parar).
 - Exportar e importar en JSON (copia completa, tus grooves o el groove del editor).
@@ -114,11 +122,12 @@ Las pruebas simulan 10 minutos de reproducción con temporizador irregular y com
 - **Sonidos:** no hay ningún archivo de audio. Todos se generan por síntesis (osciladores, ruido y filtros) en `src/audio/sounds.ts` al abrir la app, así que forman parte del código y tienen su misma licencia. Para usar samples propios existe `AudioEngine.loadSample(id, url)`; si añades samples de terceros, comprueba que su licencia permita redistribuirlos (p. ej. CC0) e indícalo aquí.
 - **Grooves:** transcripciones escritas para este proyecto. Los ritmos tradicionales (claves, cáscara, campana 12/8, tresillo…) son de dominio público. Los "clásicos" llevan el nombre del estilo y se basan en descripciones didácticas; no incluyen audio ni fragmentos de grabaciones.
 - **Visualizador:** implementación propia, inspirada en la idea de [polybeat](https://github.com/chunribu/polybeat) (polígonos concéntricos), sin usar su código.
+- **Afinador:** [pitchy](https://github.com/ianprime0509/pitchy) 4.1.0 y su dependencia [fft.js](https://github.com/indutny/fft.js) 4.0.4, ambas MIT; textos en `licenses/`.
 - **Tipografías:** Barlow y Barlow Condensed, de Jeremy Tribby, bajo SIL Open Font License 1.1 (incluidas vía `@fontsource`). Su texto de licencia está en `licenses/`, y el HTML de un solo archivo lleva el aviso en una cabecera de comentario, como exige la OFL.
 
-El inventario completo de material de terceros y sus obligaciones está en [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Resumen: solo se distribuyen las tipografías (OFL 1.1); el resto de dependencias (Vite, Vitest, TypeScript) son de desarrollo y no entran en la app.
+El inventario completo de material de terceros y sus obligaciones está en [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Resumen: dentro de la app solo van las tipografías (OFL 1.1) y las dos librerías del afinador (MIT); el resto de dependencias (Vite, Vitest, TypeScript, Capacitor CLI) son de desarrollo y no entran en la app.
 
-No hay API keys, analítica ni servicios externos. Los datos se guardan solo en el navegador (`localStorage`).
+No hay API keys, analítica ni servicios externos. Los datos se guardan solo en el navegador (`localStorage`). El micrófono, que solo usa el afinador, se procesa en memoria y nunca sale del dispositivo.
 
 ## Hoja de ruta
 
@@ -132,6 +141,8 @@ No hay API keys, analítica ni servicios externos. Los datos se guardan solo en 
 - [x] PWA instalable y funcionamiento sin conexión
 - [ ] Contador por voz y más sonidos
 - [x] App Android (Capacitor)
+- [x] Afinador de guitarra y bajo
+- [ ] Afinador de batería (tono junto a cada tensora y fundamental)
 - [ ] Apps iOS y escritorio
 
 ## Notas de uso

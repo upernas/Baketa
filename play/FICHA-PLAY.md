@@ -69,6 +69,12 @@ CAJA DE RITMOS
 • Mezclador con volumen y silencio por instrumento.
 • Click del metrónomo sincronizado con el beat.
 
+AFINADOR DE GUITARRA Y BAJO
+• Afinaciones estándar y alternativas (drop D, DADGAD, medio tono abajo…),
+  bajo de 4, 5 y 6 cuerdas y modo cromático.
+• Aguja en cents, cuerda detectada y tono de referencia para afinar de oído.
+• La de referencia ajustable y notación Do-Re-Mi o C-D-E.
+
 77 GROOVES
 • Rock, funk, blues, jazz, reggae, Brasil, latin, salsa, metal, electrónica y
   compases irregulares, en nivel básico, intermedio y avanzado.
@@ -84,7 +90,8 @@ PENSADO PARA TOCAR
 
 PRIVACIDAD
 Baketa no recoge ningún dato, no tiene analítica ni publicidad y funciona sin
-conexión. Todo lo que guardas se queda en tu dispositivo.
+conexión. Todo lo que guardas se queda en tu dispositivo. El afinador usa el
+micrófono solo mientras está en marcha y no graba nada.
 
 Código abierto con licencia MIT.
 ```
@@ -109,7 +116,7 @@ sin cookies y una sola clave en el almacenamiento local, `baketa:state:v1`):
 
 | Pregunta | Respuesta |
 | --- | --- |
-| ¿Tu app recoge o comparte alguno de los tipos de datos requeridos? | **No** |
+| ¿Tu app recoge o comparte alguno de los tipos de datos requeridos? | **No**. El afinador usa el micrófono, pero el sonido se procesa solo en el dispositivo y nunca sale de él; según la [ayuda de Play](https://support.google.com/googleplay/android-developer/answer/10787469), los datos que solo se procesan en el dispositivo no se declaran como recogidos |
 | Cifrado en tránsito | No procede (no hay transmisión de datos) |
 | Eliminación de datos a petición | No procede (no hay datos en servidores) |
 | ¿Usa el identificador de publicidad? | No |

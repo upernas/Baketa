@@ -137,7 +137,16 @@ export interface PracticeState {
 }
 
 export type Action = 'playPause' | 'bpmUp' | 'bpmDown' | 'tap' | 'reset';
-export type Tab = 'metronome' | 'beat' | 'grooves' | 'practice' | 'settings';
+export type Tab = 'metronome' | 'beat' | 'grooves' | 'practice' | 'tuner' | 'settings';
+
+export interface TunerState {
+  instrument: 'guitar' | 'bass' | 'chromatic';
+  /** Afinación elegida para cada instrumento (id de TUNINGS) */
+  tuning: { guitar: string; bass: string };
+  /** Frecuencia de referencia del La4, en Hz */
+  a4: number;
+  notation: 'latin' | 'english';
+}
 export type PlayMode = 'metronome' | 'beat';
 
 export interface MixChannel {
@@ -166,5 +175,6 @@ export interface AppState {
   volumes: { master: number; metronome: number; beat: number };
   practice: PracticeState;
   library: { user: Groove[]; favorites: string[] };
+  tuner: TunerState;
   settings: Settings;
 }

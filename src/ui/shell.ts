@@ -7,6 +7,7 @@ import { groovesView } from './groovesView';
 import { metronomeView } from './metronomeView';
 import { openTimerModal, practiceView } from './practiceView';
 import { normalizeKey, settingsView } from './settingsView';
+import { tunerView } from './tunerView';
 import { toast } from './dom';
 import { formatClock, isPracticeActive, sequenceActive, timerLimit } from '../core/practice';
 
@@ -15,7 +16,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'beat', label: 'Beat maker', icon: ICONS.grid },
   { id: 'grooves', label: 'Grooves', icon: ICONS.library },
   { id: 'practice', label: 'Práctica', icon: ICONS.practice },
-  { id: 'settings', label: 'Ajustes', icon: ICONS.settings },
+  { id: 'tuner', label: 'Afinador', icon: ICONS.tuner },
 ];
 
 export function mountApp(app: Controller, host: HTMLElement): void {
@@ -25,6 +26,7 @@ export function mountApp(app: Controller, host: HTMLElement): void {
     beat: beatView(app).el,
     grooves: groovesView(app).el,
     practice: practiceView(app).el,
+    tuner: tunerView(app).el,
     settings: settingsView(app).el,
   };
 
@@ -38,6 +40,19 @@ export function mountApp(app: Controller, host: HTMLElement): void {
     ),
   );
   const nav = h('nav', { class: 'tabs', 'aria-label': 'Secciones' }, tabButtons);
+  // Ajustes sale de la barra de pestañas: queda como botón en la cabecera
+  let returnTab: Tab = 'metronome';
+  const gearBtn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'btn icon-btn ghost gear',
+      'aria-label': 'Ajustes',
+      title: 'Ajustes',
+      onclick: () => app.store.update('tab', (s) => (s.tab = s.tab === 'settings' ? returnTab : 'settings')),
+    },
+    icon(ICONS.settings, 22),
+  );
 
   /* ---- transporte ---- */
   const playBtn = h('button', { type: 'button', class: 'btn play', onclick: () => app.toggle() });
@@ -78,11 +93,12 @@ export function mountApp(app: Controller, host: HTMLElement): void {
     'header',
     { class: 'topbar' },
     h('div', { class: 'brand' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }), 'Baketa'),
-    nav,
+    h('div', { class: 'topbar-end' }, nav, gearBtn),
   );
   const main = h('main', { class: 'main' }, Object.values(views));
   const flash = h('div', { class: 'flash', 'aria-hidden': 'true' });
-  host.replaceChildren(h('div', { class: 'app' }, header, main, transport), flash);
+  const appEl = h('div', { class: 'app' }, header, main, transport);
+  host.replaceChildren(appEl, flash);
 
   /* ---- sincronización ---- */
   function context(): { label: string; pulses: number } {
@@ -140,7 +156,13 @@ export function mountApp(app: Controller, host: HTMLElement): void {
 
   function syncTab() {
     const tab = st().tab;
+    if (tab !== 'settings') returnTab = tab;
     for (const [id, el] of Object.entries(views)) el.hidden = id !== tab;
+    gearBtn.classList.toggle('on', tab === 'settings');
+    if (tab === 'settings') gearBtn.setAttribute('aria-current', 'page');
+    else gearBtn.removeAttribute('aria-current');
+    // En el afinador la barra de reproducción sobra: el micrófono captaría el metrónomo
+    appEl.classList.toggle('no-transport', tab === 'tuner');
     tabButtons.forEach((b) => {
       const on = b.dataset.tab === tab;
       b.classList.toggle('on', on);
@@ -209,6 +231,7 @@ export function mountApp(app: Controller, host: HTMLElement): void {
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     if (document.querySelector('.overlay') || isTyping(e.target)) return;
+    if (st().tab === 'tuner') return;
     const key = normalizeKey(e.key);
     const keys = st().settings.keys;
     const action = (Object.keys(keys) as Action[]).find((a) => keys[a] && keys[a] === key);

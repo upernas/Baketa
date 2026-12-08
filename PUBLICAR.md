@@ -36,7 +36,7 @@ número D-U-N-S.
 | [Registro de nombres de paquete](https://support.google.com/googleplay/android-developer/answer/16984799): obligatorio desde el 30 sep 2026 | Sí | Pendiente | Registrar el `applicationId` en Play Console |
 | [Política de privacidad y Seguridad de los datos](https://support.google.com/googleplay/android-developer/answer/10787469) (obligatorias aunque no se recojan datos) | Sí | Texto listo | Publicar la URL y rellenar el formulario |
 | Clasificación de contenido (las apps sin clasificar no se permiten) | Sí | Respuestas preparadas | Rellenar el cuestionario |
-| Permisos: declarar solo los necesarios | Sí | Solo `INTERNET` | Ninguna |
+| Permisos: declarar solo los necesarios | Sí | `INTERNET` y micrófono (`RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`) para el afinador | Ninguna: el micrófono se pide solo al abrir el afinador |
 | Público objetivo y política de Familias | Sí | Propuesto: mayores de 13 | Confirmarlo en Play Console |
 | Funcionalidad mínima (no ser una web envuelta sin utilidad) | Sí | Funciona sin conexión, contenido propio | Ninguna |
 | Anuncios, pagos, cuentas | No | No hay | Declarar "no" |

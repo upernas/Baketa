@@ -1,4 +1,5 @@
 import { DEFAULT_ROWS, SOUND_MAP } from '../audio/sounds';
+import { A4_MAX, A4_MIN, TUNINGS } from './tuning';
 import { BUILTIN_GROOVES } from '../data/grooves';
 import { clampBpm, pulsesPerBar, sanitizeMeter, subdivisionOptions, beatStepOptions } from './meter';
 import { clonePattern, defaultMetSteps, emptyPattern, patternLength } from './patterns';
@@ -11,7 +12,7 @@ export const STATE_VERSION = 1;
 
 export type StoreKey =
   | 'tab' | 'bpm' | 'meter' | 'metronome' | 'editor' | 'cell' | 'beatClick' | 'loop'
-  | 'mixer' | 'volumes' | 'practice' | 'library' | 'settings' | 'all';
+  | 'mixer' | 'volumes' | 'practice' | 'library' | 'tuner' | 'settings' | 'all';
 
 export const DEFAULT_KEYS: Record<Action, string> = {
   playPause: ' ',
@@ -75,6 +76,7 @@ export function defaultState(): AppState {
     volumes: { master: 0.9, metronome: 0.85, beat: 0.85 },
     practice: defaultPractice(),
     library: { user: [], favorites: [] },
+    tuner: { instrument: 'guitar', tuning: { guitar: 'g-std', bass: 'b-std' }, a4: 440, notation: 'latin' },
     settings: {
       theme: 'dark',
       flash: false,
@@ -210,7 +212,7 @@ export function hydrate(raw: unknown): AppState {
   const s = defaultState();
   if (!isObj(raw)) return s;
 
-  if (['metronome', 'beat', 'grooves', 'practice', 'settings'].includes(raw.tab as string)) s.tab = raw.tab as AppState['tab'];
+  if (['metronome', 'beat', 'grooves', 'practice', 'tuner', 'settings'].includes(raw.tab as string)) s.tab = raw.tab as AppState['tab'];
   s.bpm = clampBpm(num(raw.bpm, s.bpm));
   if (isObj(raw.meter)) s.meter = sanitizeMeter(raw.meter);
 
@@ -282,7 +284,7 @@ export function hydrate(raw: unknown): AppState {
   if (isObj(raw.volumes)) {
     const v = raw.volumes;
     s.volumes = {
-      master: num(v.master, s.volumes.master, 0, 1),
+      master: num(v.master, s.volumes.master, 0, 1.5),
       metronome: num(v.metronome, s.volumes.metronome, 0, 1.5),
       beat: num(v.beat, s.volumes.beat, 0, 1.5),
     };
@@ -298,6 +300,19 @@ export function hydrate(raw: unknown): AppState {
     s.library.favorites = Array.isArray(l.favorites)
       ? l.favorites.filter((f): f is string => typeof f === 'string')
       : [];
+  }
+
+  if (isObj(raw.tuner)) {
+    const t = raw.tuner;
+    const tn = isObj(t.tuning) ? t.tuning : {};
+    const valid = (id: unknown, inst: 'guitar' | 'bass', def: string) =>
+      TUNINGS.some((x) => x.id === id && x.instrument === inst) ? (id as string) : def;
+    s.tuner = {
+      instrument: t.instrument === 'bass' || t.instrument === 'chromatic' ? t.instrument : 'guitar',
+      tuning: { guitar: valid(tn.guitar, 'guitar', 'g-std'), bass: valid(tn.bass, 'bass', 'b-std') },
+      a4: Math.round(num(t.a4, 440, A4_MIN, A4_MAX)),
+      notation: t.notation === 'english' ? 'english' : 'latin',
+    };
   }
 
   if (isObj(raw.settings)) {

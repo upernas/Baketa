@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Baketa. Permisos: solo INTERNET, que Capacitor necesita para que el WebView
-    cargue la app desde https://localhost (los archivos están dentro del APK y se
-    sirven en local). La app NO hace ninguna petición de red.
+    Baketa. Permisos: INTERNET, que Capacitor necesita para que el WebView cargue la
+    app desde https://localhost (los archivos están dentro del APK y se sirven en
+    local; la app NO hace ninguna petición de red), y el micrófono para el afinador.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -42,8 +42,15 @@
         </provider>
     </application>
 
-    <!-- Permisos: únicamente INTERNET (requerido por el WebView local de Capacitor).
-         Sin cámara, micrófono, almacenamiento, ubicación ni identificador de
-         publicidad, y sin servicios en segundo plano. -->
+    <!-- INTERNET: requerido por el WebView local de Capacitor. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Micrófono, solo para el afinador. Se pide al pulsar «Empezar a afinar», nunca
+         al arrancar. El sonido se analiza en memoria y no se graba ni sale del móvil.
+         Capacitor 8 (BridgeWebChromeClient) exige los DOS permisos para dar el
+         micrófono al WebView: sin MODIFY_AUDIO_SETTINGS lo deniega. Este último es de
+         nivel "normal" y Android lo concede al instalar, sin preguntar. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Sin cámara, almacenamiento, ubicación ni identificador de publicidad, y sin
+         servicios en segundo plano. -->
 </manifest>

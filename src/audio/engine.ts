@@ -9,6 +9,18 @@ interface Scheduled {
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
+/** Curva de recorte suave: lineal casi hasta el final y sin pasar nunca de ±0,98. */
+function softClipCurve(): Float32Array<ArrayBuffer> {
+  const n = 2048;
+  const curve = new Float32Array(n);
+  const k = 1.6;
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    curve[i] = (0.98 * Math.tanh(k * x)) / Math.tanh(k);
+  }
+  return curve;
+}
+
 /**
  * Grafo:  voz → ganancia de nota → [canal de instrumento] → bus (met / beat) → master → limitador → salida
  */
@@ -16,6 +28,8 @@ export class AudioEngine {
   ctx: AudioContext | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private master!: GainNode;
+  /** Último nodo antes de los altavoces (para medir el nivel de salida en pruebas) */
+  output: AudioNode | null = null;
   private buses!: Record<Bus, GainNode>;
   private channels = new Map<string, GainNode>();
   private scheduled = new Set<Scheduled>();
@@ -54,16 +68,26 @@ export class AudioEngine {
       this.ctx = ctx;
       void ctx.resume();
 
+      // Etapa final de volumen. Los clicks son picos muy cortos: con los volúmenes al
+      // máximo ya rozaban 0 dBFS pero con poca energía (medido: −15 dBFS de RMS al
+      // sonar). Se suben +6 dB y un limitador rápido aplana solo esos picos, de modo
+      // que se oyen más fuerte sin distorsionar. Un recortador suave hace de seguro.
+      const makeup = ctx.createGain();
+      makeup.gain.value = 2;
       const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -4;
-      limiter.knee.value = 2;
-      limiter.ratio.value = 16;
-      limiter.attack.value = 0.002;
-      limiter.release.value = 0.12;
-      limiter.connect(ctx.destination);
+      limiter.threshold.value = -3;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.001;
+      limiter.release.value = 0.08;
+      const safety = ctx.createWaveShaper();
+      safety.curve = softClipCurve();
+      safety.oversample = 'none';
+      makeup.connect(limiter).connect(safety).connect(ctx.destination);
+      this.output = safety;
 
       this.master = ctx.createGain();
-      this.master.connect(limiter);
+      this.master.connect(makeup);
       this.buses = { met: ctx.createGain(), beat: ctx.createGain() };
       this.buses.met.connect(this.master);
       this.buses.beat.connect(this.master);
@@ -153,6 +177,37 @@ export class AudioEngine {
       void this.resume();
       if (this.ctx) this.play(sound, this.ctx.currentTime + 0.01, gain, 'met');
     });
+  }
+
+  /** Tono de referencia para afinar de oído: onda triangular con entrada y salida suaves. */
+  tone(freq: number, seconds = 2.5): void {
+    void this.init().then(() => {
+      void this.resume();
+      const ctx = this.ctx;
+      if (!ctx) return;
+      const t = ctx.currentTime + 0.01;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.03);
+      g.gain.setValueAtTime(0.5, t + seconds - 0.4);
+      g.gain.linearRampToValueAtTime(0, t + seconds);
+      osc.connect(g).connect(this.master);
+      osc.start(t);
+      osc.stop(t + seconds + 0.05);
+      osc.onended = () => g.disconnect();
+    });
+  }
+
+  /**
+   * iOS: con el micrófono abierto la sesión de audio debe ser de grabación; al
+   * cerrarlo se vuelve a reproducción, que suena por el altavoz principal.
+   */
+  setRecording(on: boolean): void {
+    const nav = navigator as AudioSessionNavigator;
+    if (nav.audioSession) nav.audioSession.type = on ? 'play-and-record' : 'playback';
   }
 
   /** Cancela las notas ya programadas que aún no han sonado. */

@@ -70,6 +70,9 @@ export const ICONS = {
   undo: stroke('M9 14L4 9l5-5') + stroke('M4 9h10a6 6 0 0 1 0 12h-3'),
   plus: stroke('M12 5v14M5 12h14'),
   close: stroke('M6 6l12 12M18 6L6 18'),
+  // Afinador: arco con aguja
+  tuner: stroke('M3.5 17a8.5 8.5 0 0 1 17 0') + stroke('M12 17l4-6') + '<circle cx="12" cy="17" r="1.6" fill="currentColor"/>',
+  mic: stroke('M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z') + stroke('M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21'),
 };
 
 /* ---------- componentes ---------- */

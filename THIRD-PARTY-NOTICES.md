@@ -5,9 +5,9 @@ el material de terceros que el proyecto utiliza y las obligaciones que conlleva.
 
 ## Lo que se distribuye al publicar la app
 
-La app compilada (`dist/` o `dist-single/baketa.html`) contiene **solo dos cosas
-de terceros**: los cuatro archivos de tipografía. Todo lo demás (código, sonidos,
-iconos, grooves, textos) es original de este proyecto.
+La app compilada (`dist/` o `dist-single/baketa.html`) contiene tres cosas de
+terceros: los cuatro archivos de tipografía y dos librerías del afinador. Todo lo
+demás (código, sonidos, iconos, grooves, textos) es original de este proyecto.
 
 ### Tipografías
 
@@ -29,6 +29,18 @@ Obligaciones de la OFL 1.1, todas cubiertas por este repositorio:
 - No vender las fuentes por separado (sí se puede vender software que las incluya).
 - Si se modifican las fuentes, no usar "Barlow" como nombre del resultado.
 - El software que las usa puede tener cualquier licencia; la OFL no se contagia.
+
+### Librerías del afinador
+
+| Librería | Versión | Origen | Licencia | Uso comercial | Obligación |
+| --- | --- | --- | --- | --- | --- |
+| pitchy (detección de tono, McLeod Pitch Method) | 4.1.0 | [github.com/ianprime0509/pitchy](https://github.com/ianprime0509/pitchy) | MIT | Sí | Incluir el aviso de copyright: `licenses/MIT-pitchy.txt` |
+| fft.js (dependencia de pitchy) | 4.0.4 | [github.com/indutny/fft.js](https://github.com/indutny/fft.js) | MIT | Sí | Incluir el aviso de copyright: `licenses/MIT-fft.js.txt` |
+
+Copyright 2018-2021 Ian Johnson (pitchy) y Copyright Fedor Indutny, 2017 (fft.js).
+El paquete de fft.js no trae archivo LICENSE: su texto está al final de su README y
+se ha copiado tal cual. Los dos textos van también dentro de la app, en
+`licenses/`.
 
 ## Lo que añade la aplicación Android
 
