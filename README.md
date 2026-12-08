@@ -29,18 +29,20 @@ Se publica en GitHub Pages y se instala desde el navegador en Android o iPhone.
 - Panel en vivo con tempo, progreso, compás, tiempo y lo que queda.
 
 **Beat maker**
-- Cuadrícula de 17 instrumentos (bombo, caja, aro, palmada, tres hi-hats, ride, crash, tres toms, cencerro, clave, conga, tumba, shaker, wood block).
+- Cuadrícula de 18 instrumentos (bombo, caja, aro, palmada, tres hi-hats, ride, campana del ride, crash, tres toms, cencerro, clave, conga, tumba, shaker, wood block).
 - Resolución en corcheas, tresillos, semicorcheas, seisillos o fusas; 1–8 compases; swing; bucle; click del metrónomo sincronizado.
 - Cuatro tipos de nota: normal, acento (`>`), ghost (color más apagado) y flam (`/`, con nota de gracia). Pintar arrastrando, deshacer, copiar y vaciar compases.
 - Cada familia tiene su color (bombo, caja, hi-hat, platos, toms, percusión), el mismo que en *Grooves*. En el móvil los nombres se abrevian (BO, CJ, HH, T1…) y un compás de semicorcheas cabe entero en pantalla.
-- *Vista general*: todos los compases en pequeño; al tocar uno se vuelve a editarlo.
+- *Editar* / *Ver*: el mismo patrón se edita en la cuadrícula o solo se ve, en cuadrados (todos los compases), líneas o círculo. En *Ver*, al tocar un compás se abre para editarlo.
+- Botón de pantalla completa: oculta cabecera, pestañas y barra de reproducción, y deja play, stop y tempo dentro del panel. En el móvil en horizontal se ve en grande.
+- Sonido: batería grabada (por defecto) o sintetizada, en *Ajustes*. La grabada tiene tres dinámicas por instrumento, alterna variantes de cada golpe y la caja tiene flam grabado.
 - Mezclador con volumen y silencio por instrumento. El hi-hat cerrado corta al abierto, como en una batería real.
 - El play del beat maker siempre reproduce el beat del editor.
 
 **Grooves**
 - 77 patrones con nivel (básico, intermedio, avanzado) en Rock, Funk, Clásicos, Blues, Jazz, Reggae, Brasil, Latin, Salsa, Metal, Electrónica y urbano, Irregulares y Otros.
 - Clásicos y avanzados: breaks de estilo Funky Drummer y Amen, half-time shuffles, Motown, train beat, grooves lineales y de paradiddle, Mozambique, songo, baião, blast beats, trap con fusas, compases de 5/4, 7/8, 7/4, 9/8 y 11/8, y polirritmias 3:4 y 4:3.
-- Escuchar, abrir en el beat maker, favoritos, búsqueda, filtros por estilo y nivel, y grooves propios (guardar, duplicar, renombrar, eliminar).
+- Escuchar, ver en pantalla completa (cuadrados, líneas o círculo, con anterior/siguiente), abrir en el beat maker, favoritos, búsqueda, filtros por estilo y nivel, y grooves propios (guardar, duplicar, renombrar, eliminar).
 
 **Afinador** (pestaña *Afinador*): guitarra, bajo, percusión y cromático
 - Guitarra (estándar, drop D, medio tono y un tono abajo, drop C, DADGAD, abierta de Sol, 7 cuerdas), bajo (4, 5 y 6 cuerdas, drop D, medio tono abajo) y modo cromático para cualquier instrumento.
@@ -96,6 +98,7 @@ src/
     timing.ts      cálculo de swing
     engine.ts      AudioContext, buses de mezcla, reproducción programada
     sounds.ts      sonidos sintetizados
+    engine.ts      motor de audio y batería grabada (public/kit/)
   core/            lógica pura sin DOM: tipos, compases, patrones, tap tempo,
                    modo práctica y estado persistente (localStorage)
   data/grooves.ts  biblioteca de grooves
@@ -122,7 +125,8 @@ Las pruebas simulan 10 minutos de reproducción con temporizador irregular y com
 ## Sonidos y licencias
 
 - **Código:** MIT (ver `LICENSE`).
-- **Sonidos:** no hay ningún archivo de audio. Todos se generan por síntesis (osciladores, ruido y filtros) en `src/audio/sounds.ts` al abrir la app, así que forman parte del código y tienen su misma licencia. Para usar samples propios existe `AudioEngine.loadSample(id, url)`; si añades samples de terceros, comprueba que su licencia permita redistribuirlos (p. ej. CC0) e indícalo aquí.
+- **Batería grabada:** [Virtuosity Drums](https://versilian-studios.com/virtuosity-drums/) de Versilian Studios ([repositorio](https://github.com/sfzinstruments/virtuosity_drums)), licencia CC0 1.0 (dominio público). En `public/kit/` hay 53 golpes en FLAC mono (1,5 MB), mezclados desde sus micrófonos de bombo, caja y ambiente, recortados y nivelados con `scripts/build-kit.py`. Texto de la licencia en `licenses/CC0-1.0-Virtuosity-Drums.txt`.
+- **Sonidos sintetizados:** los clicks del metrónomo, la palmada, el wood block y la opción *Sintetizado* se generan por síntesis en `src/audio/sounds.ts`; forman parte del código y tienen su misma licencia.
 - **Grooves:** transcripciones escritas para este proyecto. Los ritmos tradicionales (claves, cáscara, campana 12/8, tresillo…) son de dominio público. Los "clásicos" llevan el nombre del estilo y se basan en descripciones didácticas; no incluyen audio ni fragmentos de grabaciones.
 - **Visualizador:** implementación propia, inspirada en la idea de [polybeat](https://github.com/chunribu/polybeat) (polígonos concéntricos), sin usar su código.
 - **Afinador:** [pitchy](https://github.com/ianprime0509/pitchy) 4.1.0 y [fft.js](https://github.com/indutny/fft.js) 4.0.4 (dependencia de pitchy y usada también por el afinador de percusión), ambas MIT; textos en `licenses/`.

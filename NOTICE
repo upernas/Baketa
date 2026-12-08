@@ -19,11 +19,15 @@ Lo que se distribuye dentro de la aplicación:
    Copyright Fedor Indutny, 2017
    MIT License — licenses/MIT-fft.js.txt
 
-4. Capacitor (solo en la aplicación Android)
+4. Virtuosity Drums (muestras de batería, public/kit/)
+   Versilian Studios — CC0 1.0 Universal (dominio público)
+   licenses/CC0-1.0-Virtuosity-Drums.txt
+
+5. Capacitor (solo en la aplicación Android)
    Copyright (c) 2017-present Drifty Co.
    MIT License — licenses/MIT-Capacitor.txt
 
-5. Bibliotecas AndroidX / Jetpack (solo en la aplicación Android)
+6. Bibliotecas AndroidX / Jetpack (solo en la aplicación Android)
    Copyright The Android Open Source Project
    Apache License 2.0 — licenses/Apache-2.0.txt
 

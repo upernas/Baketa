@@ -16,6 +16,7 @@ const FAMILY: Record<string, Family> = {
   hho: 'hihat',
   hhp: 'hihat',
   ride: 'cymbal',
+  rideBell: 'cymbal',
   crash: 'cymbal',
   tomH: 'tom',
   tomM: 'tom',

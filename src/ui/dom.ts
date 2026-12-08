@@ -69,6 +69,8 @@ export const ICONS = {
   more: '<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',
   undo: stroke('M9 14L4 9l5-5') + stroke('M4 9h10a6 6 0 0 1 0 12h-3'),
   plus: stroke('M12 5v14M5 12h14'),
+  expand: stroke('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),
+  shrink: stroke('M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'),
   close: stroke('M6 6l12 12M18 6L6 18'),
   // Afinador: arco con aguja
   tuner: stroke('M3.5 17a8.5 8.5 0 0 1 17 0') + stroke('M12 17l4-6') + '<circle cx="12" cy="17" r="1.6" fill="currentColor"/>',

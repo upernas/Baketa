@@ -237,6 +237,15 @@ export const SOUNDS: SoundDef[] = [
     },
   },
   {
+    id: 'rideBell', label: 'Campana del ride', short: 'RB', group: 'kit', length: 1.4, level: 0.5, instrument: true,
+    build: (c, out, n) => {
+      tone(c, out, { f0: 1180, decay: 0.9, gain: 0.5 });
+      tone(c, out, { f0: 2950, decay: 0.5, gain: 0.25 });
+      tone(c, out, { f0: 4130, decay: 0.3, gain: 0.12 });
+      noise(c, out, n, { gain: 0.25, decay: 0.02, filter: [bp(6000, 2)] });
+    },
+  },
+  {
     id: 'crash', label: 'Crash', short: 'CR', group: 'kit', length: 2, level: 0.55, instrument: true,
     build: (c, out, n) => {
       noise(c, out, n, { gain: 0.9, decay: 1.8, attack: 0.002, filter: [hp(3400)] });

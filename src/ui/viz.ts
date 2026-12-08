@@ -58,6 +58,7 @@ export class Visualizer {
   constructor(
     private mode: VizMode = 'circle',
     private readonly onMode?: (m: VizMode) => void,
+    showModes = true,
   ) {
     this.svgEl = svg('svg', { class: 'viz-svg', role: 'img', 'aria-label': 'Visualización del ritmo' });
     this.legend = h('div', { class: 'viz-legend' });
@@ -81,7 +82,13 @@ export class Visualizer {
         ),
       );
     renderModes();
-    this.el = h('div', { class: 'viz' }, modes, h('div', { class: `viz-stage` }, this.svgEl), this.legend);
+    this.el = h('div', { class: 'viz' }, showModes ? modes : null, h('div', { class: `viz-stage` }, this.svgEl), this.legend);
+  }
+
+  setMode(m: VizMode): void {
+    if (m === this.mode) return;
+    this.mode = m;
+    this.render();
   }
 
   get visible(): boolean {

@@ -10,6 +10,7 @@ import { normalizeKey, settingsView } from './settingsView';
 import { tunerView } from './tunerView';
 import { toast } from './dom';
 import { formatClock, isPracticeActive, sequenceActive, timerLimit } from '../core/practice';
+import { exitFocus, isFocused } from './patternStage';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'metronome', label: 'Metrónomo', icon: ICONS.metronome },
@@ -278,6 +279,10 @@ export function mountApp(app: Controller, host: HTMLElement): void {
    * En el navegador nadie lo llama, así que no cambia nada.
    */
   (window as unknown as { baketaHandleBack: () => boolean }).baketaHandleBack = () => {
+    if (isFocused() && !document.querySelector('.overlay')) {
+      exitFocus();
+      return true;
+    }
     if (document.querySelector('.overlay')) {
       // El diálogo ya sabe cerrarse con Escape (y así limpia sus listeners)
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));

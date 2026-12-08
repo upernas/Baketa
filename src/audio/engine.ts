@@ -2,6 +2,25 @@ import { SOUNDS, SOUND_MAP, renderSound } from './sounds';
 
 type Bus = 'met' | 'beat';
 
+export type KitKind = 'acoustic' | 'synth';
+
+/** Una variante grabada: buffer y ganancia para igualar su capa de dinámica. */
+interface Take {
+  buf: AudioBuffer;
+  gain: number;
+}
+/** Capas de dinámica de un instrumento grabado: ghost, normal, acento. */
+type Layers = Partial<Record<'g' | 'n' | 'a', Take[]>>;
+type KitManifest = Record<string, Partial<Record<'g' | 'n' | 'a', [string, number][]>>>;
+
+/** Tom medio: no está grabado, se obtiene del tom agudo bajándolo unos 3 semitonos. */
+const DERIVED: Record<string, { from: string; rate: number }> = { tomM: { from: 'tomH', rate: 0.84 } };
+/** Nivel general de las muestras respecto a los sonidos sintetizados. */
+const SAMPLE_GAIN = 0.62;
+/** Ganancia por nivel con los sonidos sintetizados (0 nada, 1 ghost, 2 normal, 3 acento, 4 flam). */
+export const SYNTH_GAIN = [0, 0.3, 0.74, 1, 0.9];
+const FLAM_GAP = 0.028;
+
 interface Scheduled {
   src: AudioBufferSourceNode;
   time: number;
@@ -37,6 +56,10 @@ export class AudioEngine {
   private initPromise: Promise<void> | null = null;
   private pendingLevels = { master: 0.9, met: 0.9, beat: 0.9 };
   private pendingChannels = new Map<string, number>();
+  private kit = new Map<string, Layers>();
+  private kitPromise: Promise<void> | null = null;
+  private rr = new Map<string, number>();
+  kitKind: KitKind = 'acoustic';
 
   get ready(): boolean {
     return this.ctx !== null && this.buffers.size > 0;
@@ -101,6 +124,7 @@ export class AudioEngine {
 
       const rendered = await Promise.all(SOUNDS.map((s) => renderSound(s, ctx.sampleRate)));
       SOUNDS.forEach((s, i) => this.buffers.set(s.id, rendered[i]));
+      if (this.kitKind === 'acoustic') void this.loadKit();
     })();
     return this.initPromise;
   }
@@ -114,6 +138,87 @@ export class AudioEngine {
     await this.init();
     const data = await (await fetch(url)).arrayBuffer();
     this.buffers.set(id, await this.ctx!.decodeAudioData(data));
+  }
+
+  /**
+   * Batería acústica grabada (Virtuosity Drums, CC0). Se descarga en segundo plano;
+   * mientras no esté lista, o si falla (p. ej. la versión de un solo archivo), suenan
+   * los sonidos sintetizados.
+   */
+  loadKit(): Promise<void> {
+    if (this.kitPromise) return this.kitPromise;
+    const ctx = this.ctx;
+    if (!ctx) return Promise.resolve();
+    this.kitPromise = (async () => {
+      try {
+        const base = new URL('kit/', document.baseURI);
+        const res = await fetch(new URL('kit.json', base));
+        if (!res.ok) throw new Error(String(res.status));
+        const man = (await res.json()) as KitManifest;
+        const cache = new Map<string, Promise<AudioBuffer>>();
+        const get = (f: string) => {
+          if (!cache.has(f)) cache.set(f, fetch(new URL(f, base)).then((r) => r.arrayBuffer()).then((d) => ctx.decodeAudioData(d)));
+          return cache.get(f)!;
+        };
+        const kit = new Map<string, Layers>();
+        await Promise.all(
+          Object.entries(man).map(async ([id, layers]) => {
+            const out: Layers = {};
+            for (const [L, takes] of Object.entries(layers) as ['g' | 'n' | 'a', [string, number][]][]) {
+              out[L] = await Promise.all(takes.map(async ([f, gain]) => ({ buf: await get(f), gain })));
+            }
+            kit.set(id, out);
+          }),
+        );
+        this.kit = kit;
+      } catch {
+        this.kitPromise = null;
+      }
+    })();
+    return this.kitPromise;
+  }
+
+  get kitReady(): boolean {
+    return this.kit.size > 0;
+  }
+
+  setKit(kind: KitKind): void {
+    this.kitKind = kind;
+    if (kind === 'acoustic' && this.ctx) void this.loadKit();
+  }
+
+  private take(id: string, layer: 'g' | 'n' | 'a'): (Take & { rate: number }) | null {
+    const d = DERIVED[id];
+    const src = this.kit.get(d ? d.from : id);
+    if (!src) return null;
+    const list = src[layer] ?? src.n ?? src.a ?? src.g;
+    if (!list?.length) return null;
+    const k = (this.rr.get(id + layer) ?? 0) + 1;
+    this.rr.set(id + layer, k);
+    return { ...list[k % list.length], rate: d?.rate ?? 1 };
+  }
+
+  /**
+   * Golpe de un instrumento del beat con su nivel (1 ghost, 2 normal, 3 acento, 4 flam).
+   * Con la batería acústica cada nivel usa su grabación y se alternan variantes
+   * (round robin) con una pequeña variación de volumen, como un batería real.
+   */
+  hit(id: string, time: number, level: number, scale = 1, bus: Bus = 'beat'): void {
+    if (!level) return;
+    if (this.kitKind === 'acoustic' && this.kitReady) {
+      const human = 1 + (Math.random() - 0.5) * 0.12;
+      if (level === 4) {
+        const flam = id === 'snare' ? this.take('snareFlam', 'n') : null;
+        if (flam) return this.playBuf(id, flam.buf, time, flam.gain * SAMPLE_GAIN * scale * human, bus, flam.rate);
+        const grace = this.take(id, 'g');
+        if (grace && time - FLAM_GAP > this.now()) this.playBuf(id, grace.buf, time - FLAM_GAP, grace.gain * SAMPLE_GAIN * scale * 0.8, bus, grace.rate);
+        level = 3;
+      }
+      const t = this.take(id, level === 1 ? 'g' : level === 3 ? 'a' : 'n');
+      if (t) return this.playBuf(id, t.buf, time, t.gain * SAMPLE_GAIN * scale * human, bus, t.rate);
+    }
+    if (level === 4 && time - FLAM_GAP > this.now()) this.play(id, time - FLAM_GAP, 0.32 * scale, bus);
+    this.play(id, time, SYNTH_GAIN[level] * scale, bus);
   }
 
   setVolumes(master: number, met: number, beat: number): void {
@@ -144,12 +249,17 @@ export class AudioEngine {
   }
 
   play(sound: string, time: number, gain: number, bus: Bus): void {
-    const ctx = this.ctx;
     const buf = this.buffers.get(sound);
-    if (!ctx || !buf || gain <= 0) return;
+    if (buf) this.playBuf(sound, buf, time, gain, bus);
+  }
+
+  private playBuf(sound: string, buf: AudioBuffer, time: number, gain: number, bus: Bus, rate = 1): void {
+    const ctx = this.ctx;
+    if (!ctx || gain <= 0) return;
 
     const src = ctx.createBufferSource();
     src.buffer = buf;
+    if (rate !== 1) src.playbackRate.value = rate;
     const g = ctx.createGain();
     g.gain.value = gain;
     src.connect(g);
@@ -176,6 +286,14 @@ export class AudioEngine {
     void this.init().then(() => {
       void this.resume();
       if (this.ctx) this.play(sound, this.ctx.currentTime + 0.01, gain, 'met');
+    });
+  }
+
+  /** Escucha un instrumento del beat con su nivel (y la batería elegida). */
+  previewHit(id: string, level = 2): void {
+    void this.init().then(() => {
+      void this.resume();
+      if (this.ctx) this.hit(id, this.ctx.currentTime + 0.01, level, 0.95, 'met');
     });
   }
 

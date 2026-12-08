@@ -160,6 +160,8 @@ export interface Settings {
   flash: boolean;
   wakeLock: boolean;
   visualOffsetMs: number;
+  /** Sonido del beat: batería grabada o sintetizada */
+  kit: 'acoustic' | 'synth';
   keys: Record<Action, string>;
 }
 

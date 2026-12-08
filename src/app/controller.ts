@@ -15,10 +15,7 @@ import type {
 import { BUILTIN_GROOVES } from '../data/grooves';
 
 const MET_GAIN = [0, 0.42, 0.72, 1];
-const BEAT_GAIN = [0, 0.3, 0.74, 1, 0.9];
-/** Flam: nota de gracia suave justo antes de la principal */
-const FLAM_GAP = 0.028;
-const FLAM_GRACE_GAIN = 0.32;
+const TIME_KEEPERS = new Set(['hhc', 'hho', 'hhp', 'ride', 'shaker']);
 
 export type TransportState = 'stopped' | 'playing' | 'paused';
 
@@ -108,8 +105,10 @@ export class Controller {
     });
 
     this.applyVolumes();
+    this.audio.setKit(this.s.settings.kit);
     store.subscribe((keys) => {
       if (keys.has('volumes') || keys.has('mixer') || keys.has('all')) this.applyVolumes();
+      if (keys.has('settings') || keys.has('all')) this.audio.setKit(this.s.settings.kit);
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -224,11 +223,13 @@ export class Controller {
   private playBeat(e: ScheduledEvent): void {
     if (e.mode === 'silent') return;
     const { pattern } = this.beat();
+    const onBeat = e.step % pattern.stepsPerBeat === 0;
     for (const [id, track] of Object.entries(pattern.tracks)) {
       const lv = track[e.step];
       if (!lv) continue;
-      if (lv === 4 && e.time - FLAM_GAP > this.audio.now()) this.audio.play(id, e.time - FLAM_GAP, FLAM_GRACE_GAIN, 'beat');
-      this.audio.play(id, e.time, BEAT_GAIN[lv], 'beat');
+      // Natural: en platos y hi-hat, las notas normales a contratiempo suenan algo más suaves
+      const soft = lv === 2 && !onBeat && TIME_KEEPERS.has(id) ? 0.84 : 1;
+      this.audio.hit(id, e.time, lv, soft);
     }
   }
 

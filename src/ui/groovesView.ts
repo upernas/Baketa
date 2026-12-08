@@ -6,6 +6,7 @@ import { LEVEL_NAMES, STYLES } from '../data/grooves';
 import { ICONS, confirmDialog, h, icon, modal, prompt, segmented, toast } from './dom';
 import { FAMILY_NAMES, familyOf, type Family } from './instruments';
 import type { View } from './metronomeView';
+import { PatternStage, enterFocus, exitFocus, focusButton, focusTransport, isFocused, stageModes, type StageMode } from './patternStage';
 
 const ORDER = INSTRUMENTS.map((i) => i.id);
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -54,6 +55,65 @@ export function groovesView(app: Controller): View {
   const filters = h('div', { class: 'filters' });
   const list = h('div', { class: 'groove-list' });
   const playButtons = new Map<string, HTMLButtonElement>();
+  let shown: Groove[] = [];
+
+  /* ---------- pantalla completa de un groove ---------- */
+  const focusPanel = h('div', { class: 'panel groove-focus' });
+  const fstage = new PatternStage('squares');
+  let focusGroove: Groove | null = null;
+  let focusMode: StageMode = 'squares';
+  const isFocusPlaying = () => app.state === 'playing' && !!focusGroove && app.preview?.id === focusGroove.id;
+  const fxTransport = focusTransport(app, isFocusPlaying, () => focusGroove && app.togglePreview(focusGroove));
+
+  function openFocus(g: Groove) {
+    focusGroove = g;
+    if (!(app.state === 'playing' && app.preview)) app.setBpm(g.bpm);
+    root.append(focusPanel);
+    enterFocus(focusPanel, () => {
+      focusPanel.remove();
+      focusGroove = null;
+    });
+    renderFocus();
+  }
+
+  function step(dir: number) {
+    if (!focusGroove || !shown.length) return;
+    const i = shown.findIndex((x) => x.id === focusGroove!.id);
+    const next = shown[(i + dir + shown.length) % shown.length];
+    const wasPlaying = isFocusPlaying();
+    focusGroove = next;
+    if (wasPlaying) app.togglePreview(next);
+    else app.setBpm(next.bpm);
+    renderFocus();
+  }
+
+  function renderFocus() {
+    const g = focusGroove;
+    if (!g) return;
+    fstage.mode = focusMode;
+    fstage.render({ meter: g.meter, pattern: g.pattern });
+    focusPanel.replaceChildren(
+      h(
+        'div',
+        { class: 'grid-tools' },
+        h('div', { class: 'fx-title' },
+          h('button', { type: 'button', class: 'btn small icon-btn', 'aria-label': 'Groove anterior', onclick: () => step(-1) }, '‹'),
+          h('div', null, h('h3', null, g.name), h('span', { class: 'muted' }, `${g.style} · ${meterKey(g.meter)} · ${g.bpm} BPM`)),
+          h('button', { type: 'button', class: 'btn small icon-btn', 'aria-label': 'Groove siguiente', onclick: () => step(1) }, '›'),
+        ),
+        stageModes(focusMode, (m) => {
+          focusMode = m;
+          renderFocus();
+        }),
+        h('div', { class: 'row focus-tools' },
+          fxTransport,
+          h('button', { type: 'button', class: 'btn small', onclick: () => { const x = g; exitFocus(); app.loadIntoEditor(x); } }, icon(ICONS.edit, 16), 'Editar'),
+          focusButton(() => focusPanel, () => undefined),
+        ),
+      ),
+      fstage.el,
+    );
+  }
 
   function renderFilters() {
     const hasUser = app.store.state.library.user.length > 0;
@@ -179,6 +239,7 @@ export function groovesView(app: Controller): View {
         'div',
         { class: 'groove-actions' },
         h('button', { type: 'button', class: 'btn small', onclick: () => app.loadIntoEditor(g) }, icon(ICONS.edit, 16), 'Abrir en el beat maker'),
+        h('button', { type: 'button', class: 'btn small icon-btn', title: 'Ver en pantalla completa', 'aria-label': `Ver ${g.name} en pantalla completa`, onclick: () => openFocus(g) }, icon(ICONS.expand, 18)),
         h('button', { type: 'button', class: 'btn small ghost icon-btn', 'aria-label': 'Más opciones', onclick: menu }, icon(ICONS.more, 18)),
       ),
     );
@@ -187,6 +248,7 @@ export function groovesView(app: Controller): View {
   function renderList() {
     playButtons.clear();
     const items = app.allGrooves().filter(matches);
+    shown = items;
     if (!items.length) {
       list.replaceChildren(
         h('p', { class: 'empty' }, filter === 'fav' ? 'Aún no tienes favoritos. Pulsa la estrella de un groove para guardarlo aquí.' : 'No hay grooves que coincidan.'),
@@ -228,7 +290,26 @@ export function groovesView(app: Controller): View {
       renderList();
     }
   });
-  app.onTransport(syncPlaying);
+  app.onTransport(() => {
+    syncPlaying();
+    if (!isFocusPlaying()) fstage.tick(-1);
+  });
+  app.onTick((e) => {
+    if (e.kind !== 'beat' || !isFocusPlaying()) return;
+    fstage.tick(e.mode === 'silent' ? -1 : e.step);
+  });
+  app.onFrame((ph) => {
+    if (!focusGroove || focusMode === 'squares') return;
+    if (!ph || !isFocusPlaying()) {
+      fstage.frame(null, '');
+      return;
+    }
+    const cycle = ph.pulses * focusGroove.pattern.bars;
+    fstage.frame((ph.pulse % cycle) / cycle, String(Math.floor(ph.pulse % ph.pulses) + 1));
+  });
+  app.store.subscribe((k) => {
+    if (k.has('tab') && app.store.state.tab !== 'grooves' && focusGroove && isFocused()) exitFocus();
+  });
 
   return { el: root };
 }

@@ -64,9 +64,10 @@ MODO PRÁCTICA
 • Temporizador por tiempo o por número de compases.
 
 CAJA DE RITMOS
-• Cuadrícula con 17 instrumentos y tres intensidades por nota.
+• Cuadrícula con 18 instrumentos y tres intensidades por nota.
 • De 1 a 8 compases, resolución hasta fusas, swing y bucle.
 • Colores por instrumento, acentos, ghost notes y flams.
+• Batería grabada real, vista en cuadrados, líneas o círculo y pantalla completa.
 • Mezclador con volumen y silencio por instrumento.
 • Click del metrónomo sincronizado con el beat.
 
@@ -158,7 +159,7 @@ Primera versión de Baketa.
 • Metrónomo con compases irregulares, subdivisiones y swing.
 • Polirritmias con visualizador en círculo y en líneas.
 • Modo práctica: rampas de tempo, compases en silencio, secuencias y temporizador.
-• Caja de ritmos con 17 instrumentos y hasta 8 compases.
+• Caja de ritmos con 18 instrumentos y hasta 8 compases.
 • 77 grooves de muchos estilos y niveles.
 • Sin anuncios, sin cuentas y sin conexión.
 ```

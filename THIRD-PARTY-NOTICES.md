@@ -5,9 +5,11 @@ el material de terceros que el proyecto utiliza y las obligaciones que conlleva.
 
 ## Lo que se distribuye al publicar la app
 
-La app compilada (`dist/` o `dist-single/baketa.html`) contiene tres cosas de
-terceros: los cuatro archivos de tipografía y dos librerías del afinador. Todo lo
-demás (código, sonidos, iconos, grooves, textos) es original de este proyecto.
+La app compilada (`dist/` o `dist-single/baketa.html`) contiene estas cosas de
+terceros: los cuatro archivos de tipografía, dos librerías del afinador y las
+muestras de batería de Virtuosity Drums (solo en `dist/`; la versión de un solo
+archivo usa los sonidos sintetizados). Todo lo demás (código, sonidos
+sintetizados, iconos, grooves, textos) es original de este proyecto.
 
 ### Tipografías
 
@@ -41,6 +43,16 @@ Copyright 2018-2021 Ian Johnson (pitchy) y Copyright Fedor Indutny, 2017 (fft.js
 El paquete de fft.js no trae archivo LICENSE: su texto está al final de su README y
 se ha copiado tal cual. Los dos textos van también dentro de la app, en
 `licenses/`.
+
+### Muestras de batería
+
+| Recurso | Origen | Licencia | Uso comercial | Obligación |
+| --- | --- | --- | --- | --- |
+| Virtuosity Drums (Versilian Studios) | [versilian-studios.com/virtuosity-drums](https://versilian-studios.com/virtuosity-drums/), [github.com/sfzinstruments/virtuosity_drums](https://github.com/sfzinstruments/virtuosity_drums) | CC0 1.0 Universal | Sí | Ninguna (dominio público). Se cita por cortesía; texto en `licenses/CC0-1.0-Virtuosity-Drums.txt` |
+
+Los archivos de `public/kit/` son derivados: suma de los micrófonos de bombo, caja
+y overhead de cada golpe, en mono a 44,1 kHz, recortados y nivelados. El tom medio
+se obtiene en la app bajando el tom agudo unos 3 semitonos.
 
 ## Lo que añade la aplicación Android
 

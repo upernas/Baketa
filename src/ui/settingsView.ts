@@ -191,6 +191,8 @@ export function settingsView(app: Controller): View {
         volume('master', 'General', 1.5),
         volume('metronome', 'Click', 1.5),
         volume('beat', 'Beat', 1.5),
+        field('Sonido del beat', segmented([{ value: 'acoustic', label: 'Batería real' }, { value: 'synth', label: 'Sintetizado' }], s.settings.kit, (v) => set((x) => (x.kit = v as 'acoustic' | 'synth'))), 'inline'),
+        h('p', { class: 'hint' }, 'Batería real: grabaciones de una batería de jazz (Virtuosity Drums, licencia CC0) con tres dinámicas por instrumento. Pesan 1,5 MB y se descargan una vez.'),
       ),
       h(
         'div',
