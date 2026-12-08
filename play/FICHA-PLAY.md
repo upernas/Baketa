@@ -66,14 +66,17 @@ MODO PRÁCTICA
 CAJA DE RITMOS
 • Cuadrícula con 17 instrumentos y tres intensidades por nota.
 • De 1 a 8 compases, resolución hasta fusas, swing y bucle.
+• Colores por instrumento, acentos, ghost notes y flams.
 • Mezclador con volumen y silencio por instrumento.
 • Click del metrónomo sincronizado con el beat.
 
-AFINADOR DE GUITARRA Y BAJO
+AFINADOR DE GUITARRA, BAJO Y PERCUSIÓN
 • Afinaciones estándar y alternativas (drop D, DADGAD, medio tono abajo…),
   bajo de 4, 5 y 6 cuerdas y modo cromático.
 • Aguja en cents, cuerda detectada y tono de referencia para afinar de oído.
 • La de referencia ajustable y notación Do-Re-Mi o C-D-E.
+• Percusión: iguala la tensión entre tornillos de cajas, bombos y toms
+  comparando cada golpe con uno de referencia.
 
 77 GROOVES
 • Rock, funk, blues, jazz, reggae, Brasil, latin, salsa, metal, electrónica y

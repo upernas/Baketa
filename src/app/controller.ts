@@ -15,7 +15,10 @@ import type {
 import { BUILTIN_GROOVES } from '../data/grooves';
 
 const MET_GAIN = [0, 0.42, 0.72, 1];
-const BEAT_GAIN = [0, 0.3, 0.74, 1];
+const BEAT_GAIN = [0, 0.3, 0.74, 1, 0.9];
+/** Flam: nota de gracia suave justo antes de la principal */
+const FLAM_GAP = 0.028;
+const FLAM_GRACE_GAIN = 0.32;
 
 export type TransportState = 'stopped' | 'playing' | 'paused';
 
@@ -223,7 +226,9 @@ export class Controller {
     const { pattern } = this.beat();
     for (const [id, track] of Object.entries(pattern.tracks)) {
       const lv = track[e.step];
-      if (lv) this.audio.play(id, e.time, BEAT_GAIN[lv], 'beat');
+      if (!lv) continue;
+      if (lv === 4 && e.time - FLAM_GAP > this.audio.now()) this.audio.play(id, e.time - FLAM_GAP, FLAM_GRACE_GAIN, 'beat');
+      this.audio.play(id, e.time, BEAT_GAIN[lv], 'beat');
     }
   }
 

@@ -11,14 +11,16 @@ export interface PitchRange {
   max: number;
 }
 
-export const RANGES: Record<'guitar' | 'bass' | 'chromatic', PitchRange> = {
+export const RANGES: Record<'guitar' | 'bass' | 'drum' | 'chromatic', PitchRange> = {
   guitar: { min: 55, max: 1400 },
   bass: { min: 25, max: 450 },
+  drum: { min: 30, max: 1100 },
   chromatic: { min: 25, max: 4200 },
 };
 
 /** Muestras por análisis: el bajo necesita ventanas más largas para sus graves. */
-export const windowFor = (instrument: keyof typeof RANGES): number => (instrument === 'bass' ? 8192 : 4096);
+export const windowFor = (instrument: keyof typeof RANGES): number =>
+  instrument === 'drum' ? 32768 : instrument === 'bass' ? 8192 : 4096;
 
 /** Nivel mínimo de entrada (≈ −55 dBFS) y claridad mínima para aceptar una lectura. */
 export const MIN_RMS = 0.0018;

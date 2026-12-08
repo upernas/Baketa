@@ -229,16 +229,6 @@ export function settingsView(app: Controller): View {
           }, 'Restablecer todo'),
         ),
       ),
-      h(
-        'div',
-        { class: 'panel about' },
-        h('h3', null, 'Acerca de Baketa'),
-        h('p', null, 'Metrónomo y caja de ritmos para practicar batería. Gratis, sin anuncios y de código abierto (licencia MIT).'),
-        h('p', { class: 'hint' }, 'Todos los sonidos se sintetizan en el propio dispositivo: no se usan samples de terceros. Los grooves incluidos son patrones originales.'),
-        h('p', { class: 'hint' }, 'Tipografías Barlow y Barlow Condensed (SIL Open Font License 1.1). El afinador usa pitchy y fft.js (MIT). La versión Android usa además Capacitor (MIT) y bibliotecas AndroidX (Apache 2.0); los textos de licencia se incluyen en la carpeta licenses/.'),
-        h('p', { class: 'hint' }, 'Baketa no recoge datos, no tiene cuentas ni anuncios y funciona sin conexión: todo se guarda solo en este dispositivo.'),
-        h('p', { class: 'hint' }, 'El afinador usa el micrófono solo mientras está en marcha. El sonido se analiza en el dispositivo: no se graba, no se guarda y no sale de él.'),
-      ),
     );
   }
 

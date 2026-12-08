@@ -1,5 +1,6 @@
 /** 0 = silencio, 1 = suave / ghost, 2 = normal, 3 = acento */
-export type Level = 0 | 1 | 2 | 3;
+/** 0 silencio · 1 ghost · 2 normal · 3 acento · 4 flam (solo en el beat maker) */
+export type Level = 0 | 1 | 2 | 3 | 4;
 export type SoundId = string;
 export type InstrumentId = string;
 
@@ -140,7 +141,7 @@ export type Action = 'playPause' | 'bpmUp' | 'bpmDown' | 'tap' | 'reset';
 export type Tab = 'metronome' | 'beat' | 'grooves' | 'practice' | 'tuner' | 'settings';
 
 export interface TunerState {
-  instrument: 'guitar' | 'bass' | 'chromatic';
+  instrument: 'guitar' | 'bass' | 'drum' | 'chromatic';
   /** Afinación elegida para cada instrumento (id de TUNINGS) */
   tuning: { guitar: string; bass: string };
   /** Frecuencia de referencia del La4, en Hz */

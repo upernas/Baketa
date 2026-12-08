@@ -95,7 +95,9 @@ const num = (v: unknown, d: number, min = -Infinity, max = Infinity): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d;
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
 const str = (v: unknown, d: string, max = 80): string => (typeof v === 'string' ? v.slice(0, max) : d);
-const level = (v: unknown): Level => ([0, 1, 2, 3].includes(v as number) ? (v as Level) : 0);
+const level = (v: unknown): Level => ([0, 1, 2, 3, 4].includes(v as number) ? (v as Level) : 0);
+/** El metrónomo no tiene flam */
+const metLevel = (v: unknown): Level => ([0, 1, 2, 3].includes(v as number) ? (v as Level) : 0);
 const sound = (v: unknown, d: string): string => (typeof v === 'string' && SOUND_MAP.has(v) ? v : d);
 const CLICK_MODES: ClickMode[] = ['full', 'beats', 'downbeat', 'silent'];
 
@@ -225,7 +227,7 @@ export function hydrate(raw: unknown): AppState {
       ? m.steps.map((st): MetStep => {
           const o = isObj(st) ? st : {};
           const snd = typeof o.sound === 'string' && SOUND_MAP.has(o.sound) ? o.sound : undefined;
-          return snd ? { level: level(o.level), sound: snd } : { level: level(o.level) };
+          return snd ? { level: metLevel(o.level), sound: snd } : { level: metLevel(o.level) };
         })
       : defaultMetSteps(pulses, sub);
     const snd = isObj(m.sounds) ? m.sounds : {};
@@ -308,7 +310,7 @@ export function hydrate(raw: unknown): AppState {
     const valid = (id: unknown, inst: 'guitar' | 'bass', def: string) =>
       TUNINGS.some((x) => x.id === id && x.instrument === inst) ? (id as string) : def;
     s.tuner = {
-      instrument: t.instrument === 'bass' || t.instrument === 'chromatic' ? t.instrument : 'guitar',
+      instrument: t.instrument === 'bass' || t.instrument === 'drum' || t.instrument === 'chromatic' ? t.instrument : 'guitar',
       tuning: { guitar: valid(tn.guitar, 'guitar', 'g-std'), bass: valid(tn.bass, 'bass', 'b-std') },
       a4: Math.round(num(t.a4, 440, A4_MIN, A4_MAX)),
       notation: t.notation === 'english' ? 'english' : 'latin',

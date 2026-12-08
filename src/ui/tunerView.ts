@@ -1,6 +1,7 @@
 import type { Controller } from '../app/controller';
 import { MicInput, MicOpenError, type MicError } from '../audio/mic';
-import { PitchAnalyzer, RANGES, windowFor } from '../audio/pitch';
+import { analyzeHit, findOnset } from '../audio/drumPitch';
+import { PitchAnalyzer, RANGES, rms, windowFor } from '../audio/pitch';
 import {
   A4_MAX, A4_MIN, ReadingSmoother, TUNINGS, matchString, midiToFreq, nearestNote, noteName, parseNote, tuningsFor,
   type TuningDef,
@@ -94,6 +95,61 @@ export function tunerView(app: Controller): View {
     h('p', { class: 'hint tn-privacy' }, 'El sonido se analiza en el propio dispositivo: no se graba, no se guarda y no sale de él.'),
   );
 
+  /* ---------- percusión: referencia e historial ---------- */
+  const drumPanel = h('div', { class: 'panel tn-drum' });
+  let drumRef: number | null = null;
+  let drumHistory: number[] = [];
+  let drumLast: number | null = null;
+
+  function renderDrum() {
+    drumPanel.hidden = st().instrument !== 'drum';
+    if (drumPanel.hidden) return;
+    const chips = drumHistory.map((f) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: `tn-chip${drumRef !== null && Math.abs(f - drumRef) < 1e-6 ? ' on' : ''}`,
+          title: 'Usar como referencia',
+          onclick: () => {
+            drumRef = f;
+            renderDrum();
+          },
+        },
+        fmtHz(f),
+      ),
+    );
+    drumPanel.replaceChildren(
+      h('h3', null, 'Igualar tensores'),
+      h(
+        'p',
+        { class: 'hint' },
+        drumRef === null
+          ? 'Golpea delante del primer tornillo y fíjalo como referencia. Después, en cada tornillo la aguja te dirá si está más agudo o más grave que esa referencia.'
+          : `Referencia: ${fmtHz(drumRef)}. Golpea delante de cada tornillo y ajústalo hasta que diga «igual».`,
+      ),
+      h(
+        'div',
+        { class: 'row wrap' },
+        h('button', {
+          type: 'button',
+          class: 'btn small',
+          disabled: drumLast === null,
+          onclick: () => {
+            drumRef = drumLast;
+            renderDrum();
+          },
+        }, 'Fijar el último golpe como referencia'),
+        drumRef !== null
+          ? h('button', { type: 'button', class: 'btn small ghost', onclick: () => { drumRef = null; renderDrum(); } }, 'Quitar referencia')
+          : null,
+      ),
+      ...(drumHistory.length
+        ? [h('div', { class: 'tn-history' }, h('span', { class: 'muted' }, 'Últimos golpes · toca uno para usarlo de referencia'), h('div', { class: 'tn-chips' }, chips))]
+        : []),
+    );
+  }
+
   /* ---------- instrumento y cuerdas ---------- */
   const head = h('div', { class: 'panel tn-head' });
   const strings = h('div', { class: 'panel tn-strings' });
@@ -104,7 +160,7 @@ export function tunerView(app: Controller): View {
   const currentTuning = (): TuningDef | null => {
     const t = st();
     const inst = t.instrument;
-    if (inst === 'chromatic') return null;
+    if (inst === 'chromatic' || inst === 'drum') return null;
     return TUNINGS.find((x) => x.id === t.tuning[inst]) ?? tuningsFor(inst)[0];
   };
 
@@ -116,6 +172,7 @@ export function tunerView(app: Controller): View {
         [
           { value: 'guitar', label: 'Guitarra' },
           { value: 'bass', label: 'Bajo' },
+          { value: 'drum', label: 'Percusión' },
           { value: 'chromatic', label: 'Cromático' },
         ],
         t.instrument,
@@ -130,7 +187,9 @@ export function tunerView(app: Controller): View {
             (v) => update((x) => (x.tuning[tuning.instrument] = v)),
             { 'aria-label': 'Afinación' },
           )
-        : h('p', { class: 'hint' }, 'Detecta cualquier nota: sirve para cualquier instrumento.'),
+        : t.instrument === 'drum'
+          ? h('p', { class: 'hint' }, 'Cajas, bombos, toms y otra percusión con parche. Golpea suave con la baqueta a 2–3 cm del aro, delante de cada tornillo, y ve igualándolos. Para el tono del centro, apaga el otro parche.')
+          : h('p', { class: 'hint' }, 'Detecta cualquier nota: sirve para cualquier instrumento.'),
     );
   }
 
@@ -224,6 +283,10 @@ export function tunerView(app: Controller): View {
     const buf = mic.read();
     if (!buf) return;
     const t = st();
+    if (t.instrument === 'drum') {
+      drumFrame(now, buf);
+      return;
+    }
     const reading = analyzer.analyze(buf, mic.sampleRate, RANGES[t.instrument]);
 
     // Nivel de entrada, en escala logarítmica de −60 a 0 dBFS
@@ -276,6 +339,62 @@ export function tunerView(app: Controller): View {
     hintEl.textContent = tuned ? 'Afinado' : shownCents < 0 ? (tuning ? 'Grave: tensa la cuerda' : 'Grave') : tuning ? 'Aguda: afloja la cuerda' : 'Aguda';
   }
 
+  // Detección de golpes: se espera ~0,4 s tras el golpe para tener su sonido entero
+  let floor = 0.002;
+  let pendingAt = 0;
+  let cooldownUntil = 0;
+
+  function drumFrame(now: number, buf: Float32Array) {
+    const tail = rms(buf.subarray(buf.length - 2048));
+    meterFill.style.width = `${Math.max(0, Math.min(100, ((20 * Math.log10(tail * 1.41 + 1e-9) + 60) / 60) * 100)).toFixed(0)}%`;
+    if (pendingAt) {
+      if (now - pendingAt < 400) return;
+      pendingAt = 0;
+      cooldownUntil = now + 200;
+      const r = analyzeHit(buf, mic.sampleRate, findOnset(buf, mic.sampleRate));
+      if (r) showDrumHit(r.freq);
+      else {
+        hintEl.className = 'tn-hint';
+        hintEl.textContent = 'No se distingue un tono claro: golpea otra vez, más cerca del aro';
+      }
+      return;
+    }
+    if (now < cooldownUntil) return;
+    if (tail > Math.max(0.006, floor * 6)) {
+      pendingAt = now;
+      return;
+    }
+    floor = floor * 0.93 + tail * 0.07;
+  }
+
+  function showDrumHit(freq: number) {
+    const t = st();
+    drumLast = freq;
+    drumHistory = [freq, ...drumHistory].slice(0, 8);
+    const n = nearestNote(freq, t.a4);
+    const nm = noteName(n.midi, t.notation);
+    noteEl.textContent = freq.toFixed(1).replace('.', ',');
+    octEl.textContent = 'Hz';
+    const rounded = Math.round(n.cents);
+    targetEl.textContent = `≈ ${nm.name}${nm.octave} ${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${Math.abs(rounded)} cents`;
+    if (drumRef === null) {
+      g.set(n.cents, false);
+      centsEl.textContent = '';
+      hintEl.className = 'tn-hint';
+      hintEl.textContent = 'Fija una referencia para igualar los tornillos';
+    } else {
+      const cents = 1200 * Math.log2(freq / drumRef);
+      const dHz = freq - drumRef;
+      const same = Math.abs(cents) <= 8;
+      g.set(cents, same);
+      const d = Math.abs(dHz) < 0.05 ? '0,0' : `${dHz > 0 ? '+' : '−'}${Math.abs(dHz).toFixed(1).replace('.', ',')}`;
+      centsEl.textContent = `${d} Hz respecto a la referencia`;
+      hintEl.className = `tn-hint${same ? ' ok' : ''}`;
+      hintEl.textContent = same ? 'Igual que la referencia' : cents > 0 ? 'Más agudo: afloja este tornillo' : 'Más grave: aprieta este tornillo';
+    }
+    renderDrum();
+  }
+
   function renderMicBtn() {
     micBtn.replaceChildren(icon(mic.open ? ICONS.stop : ICONS.mic, 20), mic.open ? 'Parar el afinador' : 'Empezar a afinar');
     micBtn.classList.toggle('on', mic.open);
@@ -299,8 +418,10 @@ export function tunerView(app: Controller): View {
       msg.textContent = `Este dispositivo mantiene activada la ${mic.processing.map((k) => PROCESSING_NAMES[k]).join(', ')}. La lectura puede ser menos estable.`;
     }
     smoother.reset();
-    showIdle(currentTuning() ? 'Toca una cuerda' : 'Toca una nota');
+    showIdle(st().instrument === 'drum' ? 'Golpea el parche' : currentTuning() ? 'Toca una cuerda' : 'Toca una nota');
     lastHit = 0;
+    pendingAt = 0;
+    floor = 0.002;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(frame);
     renderMicBtn();
@@ -320,9 +441,10 @@ export function tunerView(app: Controller): View {
     else await startMic();
   }
 
-  root.append(head, display, strings, prefs);
+  root.append(head, display, strings, drumPanel, prefs);
   renderHead();
   renderStrings();
+  renderDrum();
   renderPrefs();
   stopMic();
   msg.textContent = '';
@@ -337,7 +459,9 @@ export function tunerView(app: Controller): View {
       smoother.reset();
       renderHead();
       renderStrings();
+      renderDrum();
       renderPrefs();
+      if (mic.open) showIdle(st().instrument === 'drum' ? 'Golpea el parche' : currentTuning() ? 'Toca una cuerda' : 'Toca una nota');
     }
     // Al salir de la pestaña se cierra el micrófono
     if ((keys.has('tab') || keys.has('all')) && app.store.state.tab !== 'tuner' && mic.open) stopMic();

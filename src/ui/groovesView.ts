@@ -4,6 +4,7 @@ import { meterKey, pulsesPerBar, subdivisionLabel } from '../core/meter';
 import type { Groove } from '../core/types';
 import { LEVEL_NAMES, STYLES } from '../data/grooves';
 import { ICONS, confirmDialog, h, icon, modal, prompt, segmented, toast } from './dom';
+import { FAMILY_NAMES, familyOf, type Family } from './instruments';
 import type { View } from './metronomeView';
 
 const ORDER = INSTRUMENTS.map((i) => i.id);
@@ -29,8 +30,9 @@ function miniGrid(g: Groove): SVGSVGElement {
     if ((i / p.stepsPerBeat) % 2 === 1) out += `<rect class="mini-alt" x="${i * cw}" y="0" width="${p.stepsPerBeat * cw}" height="${hgt}"/>`;
   }
   rows.forEach((id, r) => {
+    const fam = familyOf(id);
     p.tracks[id].forEach((lv, i) => {
-      if (lv > 0) out += `<rect class="mini-hit l${lv}" x="${i * cw + 1.5}" y="${r * rh + 1.5}" width="${cw - 3}" height="${rh - 3}" rx="1.5"/>`;
+      if (lv > 0) out += `<rect class="mini-hit l${lv} fam-${fam}" x="${i * cw + 1.5}" y="${r * rh + 1.5}" width="${cw - 3}" height="${rh - 3}" rx="1.5"/>`;
     });
   });
   svg.innerHTML = out;
@@ -205,7 +207,15 @@ export function groovesView(app: Controller): View {
   }
 
   root.append(
-    h('div', { class: 'panel lib-head' }, h('div', { class: 'lib-title' }, h('h2', null, 'Grooves'), h('span', { class: 'muted' }, `${app.allGrooves().length} patrones`)), search, filters),
+    h('div', { class: 'panel lib-head' }, h('div', { class: 'lib-title' }, h('h2', null, 'Grooves'), h('span', { class: 'muted' }, `${app.allGrooves().length} patrones`)),
+      search,
+      filters,
+      h(
+        'div',
+        { class: 'mini-legend', 'aria-label': 'Colores de las miniaturas' },
+        (Object.keys(FAMILY_NAMES) as Family[]).map((f) => h('span', { style: `--c:var(--c-${f})` }, h('i'), FAMILY_NAMES[f])),
+      ),
+    ),
     list,
   );
   renderFilters();

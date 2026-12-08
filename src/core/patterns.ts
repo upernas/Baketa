@@ -95,12 +95,12 @@ export function groupingSteps(groups: number[], sub: number): MetStep[] {
 }
 
 /** Orden al tocar un paso: silencio → normal → acento → suave → silencio */
-export const nextMetLevel = (l: Level): Level => ({ 0: 2, 2: 3, 3: 1, 1: 0 })[l] as Level;
+export const nextMetLevel = (l: Level): Level => (({ 0: 2, 2: 3, 3: 1, 1: 0, 4: 0 }) as Record<Level, Level>)[l];
 
 /* ---------- Beat maker ---------- */
 
-const CHAR_LEVEL: Record<string, Level> = { X: 3, x: 2, o: 2, g: 1, '.': 0, '-': 0, _: 0 };
-const LEVEL_CHAR = ['.', 'g', 'x', 'X'];
+const CHAR_LEVEL: Record<string, Level> = { X: 3, x: 2, o: 2, g: 1, f: 4, '.': 0, '-': 0, _: 0 };
+const LEVEL_CHAR = ['.', 'g', 'x', 'X', 'f'];
 
 export function parseTrack(src: string): Level[] {
   return [...src.replace(/[\s|]/g, '')].map((c) => CHAR_LEVEL[c] ?? 0);

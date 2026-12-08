@@ -84,3 +84,21 @@ describe('suavizado de la lectura', () => {
     expect(s.value()).toBeNull();
   });
 });
+
+import { parseTrack, trackToString } from '../src/core/patterns';
+import { hydrate } from '../src/core/store';
+
+describe('flam en el beat maker', () => {
+  it('se escribe con «f» y se conserva al exportar y al cargar', () => {
+    const t = parseTrack('X.f. g.x.');
+    expect(t).toEqual([3, 0, 4, 0, 1, 0, 2, 0]);
+    expect(trackToString(t, 8)).toBe('X.f.g.x.');
+    const s = hydrate({ editor: { meter: { num: 4, den: 4 }, pattern: { stepsPerBeat: 2, bars: 1, tracks: { snare: [4, 0, 0, 0, 0, 0, 0, 0] } } } });
+    expect(s.editor.pattern.tracks.snare[0]).toBe(4);
+  });
+
+  it('el metrónomo no admite flam', () => {
+    const s = hydrate({ metronome: { subdivision: 1, steps: [{ level: 4 }, { level: 3 }, { level: 2 }, { level: 1 }] } });
+    expect(s.metronome.steps.map((x) => x.level)).toEqual([0, 3, 2, 1]);
+  });
+});

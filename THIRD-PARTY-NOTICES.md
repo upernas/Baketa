@@ -35,7 +35,7 @@ Obligaciones de la OFL 1.1, todas cubiertas por este repositorio:
 | Librería | Versión | Origen | Licencia | Uso comercial | Obligación |
 | --- | --- | --- | --- | --- | --- |
 | pitchy (detección de tono, McLeod Pitch Method) | 4.1.0 | [github.com/ianprime0509/pitchy](https://github.com/ianprime0509/pitchy) | MIT | Sí | Incluir el aviso de copyright: `licenses/MIT-pitchy.txt` |
-| fft.js (dependencia de pitchy) | 4.0.4 | [github.com/indutny/fft.js](https://github.com/indutny/fft.js) | MIT | Sí | Incluir el aviso de copyright: `licenses/MIT-fft.js.txt` |
+| fft.js (dependencia de pitchy y usada directamente por el afinador de percusión) | 4.0.4 | [github.com/indutny/fft.js](https://github.com/indutny/fft.js) | MIT | Sí | Incluir el aviso de copyright: `licenses/MIT-fft.js.txt` |
 
 Copyright 2018-2021 Ian Johnson (pitchy) y Copyright Fedor Indutny, 2017 (fft.js).
 El paquete de fft.js no trae archivo LICENSE: su texto está al final de su README y

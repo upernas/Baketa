@@ -36,7 +36,7 @@ Baketa no tiene acceso a ella. Puedes desactivarla en los ajustes del dispositiv
 
 ## Micrófono (afinador)
 
-El afinador usa el micrófono para detectar la nota que tocas. Solo se pide
+El afinador usa el micrófono para detectar la nota que tocas o el tono de cada golpe. Solo se pide
 permiso cuando pulsas **Empezar a afinar**, nunca al abrir la aplicación, y el
 micrófono se cierra al parar el afinador o al salir de su pestaña.
 

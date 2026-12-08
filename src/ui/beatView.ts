@@ -7,12 +7,9 @@ import { STYLES } from '../data/grooves';
 import { ICONS, h, icon, modal, range, segmented, select, toast, toggle } from './dom';
 import { meterPicker, swingControl, type View } from './metronomeView';
 import { Visualizer, type VizLayer } from './viz';
-import { POLY_COLORS } from '../app/controller';
+import { familyColor, familyOf, longName, shortName } from './instruments';
 
 const INSTRUMENT_ORDER = INSTRUMENTS.map((i) => i.id);
-/** Nombres compactos para la columna de la cuadrícula */
-const ROW_NAMES: Record<string, string> = { hhc: 'HH cerrado', hho: 'HH abierto', hhp: 'HH pedal' };
-const rowName = (id: string) => ROW_NAMES[id] ?? soundLabel(id);
 
 export function beatView(app: Controller): View {
   const st = () => app.store.state;
@@ -114,6 +111,8 @@ export function beatView(app: Controller): View {
   let playCol = -1;
   let barTabs: HTMLButtonElement[] = [];
   let playingBar = -1;
+  /** Edición de un compás (o de todos en pantallas anchas) o vista general en miniatura */
+  let gridMode: 'edit' | 'overview' = 'edit';
 
   const shownRows = (): InstrumentId[] => {
     const e = ed();
@@ -126,38 +125,71 @@ export function beatView(app: Controller): View {
     return ed().pattern.tracks[inst]?.[i] ?? 0;
   }
 
+  const LEVEL_NAMES = ['', 'ghost', 'normal', 'acento', 'flam'];
+
   function renderGrid() {
+    const e = ed();
+    const p = e.pattern;
+    if (barView !== 'all' && barView >= p.bars) barView = 0;
+    cellMap = new Map();
+    cols = new Map();
+    playCol = -1;
+    barTabs = [];
+    if (gridMode === 'overview') renderOverview();
+    else renderEditor();
+    if (app.state === 'playing' && app.mode === 'beat') {
+      markPlay(app.current.beatStep);
+      markBar(app.current.beatStep);
+    } else {
+      playingBar = -1;
+    }
+  }
+
+  const addCol = (i: number, el: HTMLElement) => {
+    const list = cols.get(i);
+    if (list) list.push(el);
+    else cols.set(i, [el]);
+  };
+
+  function stepClass(i: number, per: number, spb: number): string {
+    const inBar = i % per;
+    const pulse = Math.floor(inBar / spb);
+    return `${inBar % spb === 0 ? ' beat-start' : ''}${inBar === 0 ? ' bar-start' : ''}${pulse % 2 ? ' alt' : ''}`;
+  }
+
+  function modeButton(): HTMLButtonElement {
+    const overview = gridMode === 'overview';
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn small view-toggle',
+        title: overview ? 'Volver a editar' : 'Ver todos los compases en pequeño',
+        onclick: () => {
+          gridMode = overview ? 'edit' : 'overview';
+          renderGrid();
+        },
+      },
+      icon(overview ? ICONS.edit : ICONS.grid, 16),
+      overview ? 'Editar' : 'Vista general',
+    );
+  }
+
+  function renderEditor() {
     const e = ed();
     const p = e.pattern;
     const pulses = pulsesPerBar(e.meter);
     const per = pulses * p.stepsPerBeat;
-    if (barView !== 'all' && barView >= p.bars) barView = 0;
     const from = barView === 'all' ? 0 : barView * per;
     const to = barView === 'all' ? per * p.bars : from + per;
     const labels = countLabels(e.meter, p.stepsPerBeat);
     const mixer = st().mixer;
 
-    cellMap = new Map();
-    cols = new Map();
-    playCol = -1;
-
-    const addCol = (i: number, el: HTMLElement) => {
-      const list = cols.get(i);
-      if (list) list.push(el);
-      else cols.set(i, [el]);
-    };
-
-    const stepClass = (i: number) => {
-      const inBar = i % per;
-      const pulse = Math.floor(inBar / p.stepsPerBeat);
-      return `${inBar % p.stepsPerBeat === 0 ? ' beat-start' : ''}${inBar === 0 ? ' bar-start' : ''}${pulse % 2 ? ' alt' : ''}`;
-    };
-
     const header = h('div', { class: 'brow bhead', 'aria-hidden': 'true' }, h('div', { class: 'blabel' }));
     for (let i = from; i < to; i++) {
       const inBar = i % per;
       const txt = inBar === 0 && barView === 'all' && p.bars > 1 ? `${Math.floor(i / per) + 1}·1` : labels[inBar];
-      const c = h('div', { class: `bnum${stepClass(i)}` }, txt);
+      const c = h('div', { class: `bnum${stepClass(i, per, p.stepsPerBeat)}` }, txt);
       header.append(c);
       addCol(i, c);
     }
@@ -168,11 +200,16 @@ export function beatView(app: Controller): View {
       cellMap.set(inst, map);
       const row = h(
         'div',
-        { class: `brow${muted ? ' muted' : ''}`, 'data-inst': inst },
+        { class: `brow fam-${familyOf(inst)}${muted ? ' muted' : ''}`, 'data-inst': inst, style: `--c:${familyColor(inst)}` },
         h(
           'div',
           { class: 'blabel' },
-          h('button', { type: 'button', class: 'bname', title: `${soundLabel(inst)}: toca para escuchar`, onclick: () => app.audio.preview(inst) }, rowName(inst)),
+          h(
+            'button',
+            { type: 'button', class: 'bname', title: `${soundLabel(inst)}: toca para escuchar`, 'aria-label': `Escuchar ${soundLabel(inst)}`, onclick: () => app.audio.preview(inst) },
+            h('span', { class: 'bchip' }, shortName(inst)),
+            h('span', { class: 'blong' }, longName(inst)),
+          ),
           h(
             'button',
             {
@@ -191,9 +228,9 @@ export function beatView(app: Controller): View {
         const lv = levelAt(inst, i);
         const c = h('button', {
           type: 'button',
-          class: `bcell lvl-${lv}${stepClass(i)}`,
+          class: `bcell lvl-${lv}${stepClass(i, per, p.stepsPerBeat)}`,
           'data-i': i,
-          'aria-label': `${soundLabel(inst)}, paso ${i + 1}`,
+          'aria-label': `${soundLabel(inst)}, ${labels[i % per]} del compás ${Math.floor(i / per) + 1}${lv ? `, ${LEVEL_NAMES[lv]}` : ''}`,
           'aria-pressed': String(lv > 0),
         });
         map.set(i, c);
@@ -206,18 +243,18 @@ export function beatView(app: Controller): View {
     const grid = h('div', { class: 'bgrid', style: `--cols:${to - from}` }, header, rows);
     attachPainting(grid);
 
-    barTabs = [];
     const tabs =
       p.bars > 1
         ? h(
             'div',
-            { class: 'seg bar-tabs', role: 'tablist', 'aria-label': 'Compás visible' },
-            [{ v: 'all' as const, l: 'Todos' }, ...Array.from({ length: p.bars }, (_, b) => ({ v: b, l: `Compás ${b + 1}` }))].map((o) => {
+            { class: 'seg bar-tabs', role: 'tablist', 'aria-label': 'Compás que se edita' },
+            [{ v: 'all' as const, l: 'Todos' }, ...Array.from({ length: p.bars }, (_, b) => ({ v: b, l: String(b + 1) }))].map((o) => {
               const b = h('button', {
                 type: 'button',
                 role: 'tab',
                 class: barView === o.v ? 'on' : '',
                 'aria-selected': String(barView === o.v),
+                'aria-label': o.v === 'all' ? 'Todos los compases' : `Compás ${o.l}`,
                 onclick: () => {
                   barView = o.v;
                   renderGrid();
@@ -232,8 +269,9 @@ export function beatView(app: Controller): View {
     const brushSeg = segmented<number>(
       [
         { value: 2, label: 'Normal' },
-        { value: 3, label: 'Acento' },
+        { value: 3, label: h('span', null, h('b', { class: 'mark' }, '>'), ' Acento') },
         { value: 1, label: 'Ghost' },
+        { value: 4, label: h('span', null, h('b', { class: 'mark' }, '/'), ' Flam') },
       ],
       brush,
       (v) => {
@@ -254,13 +292,9 @@ export function beatView(app: Controller): View {
           ]
         : [];
 
+    gridPanel.classList.remove('overview');
     gridPanel.replaceChildren(
-      h(
-        'div',
-        { class: 'panel-head' },
-        h('div', { class: 'row wrap' }, h('span', { class: 'muted' }, 'Tocar con'), brushSeg),
-        tabs,
-      ),
+      h('div', { class: 'grid-tools' }, brushSeg, h('div', { class: 'row' }, tabs, modeButton())),
       h('div', { class: 'grid-scroll' }, grid),
       h(
         'div',
@@ -276,12 +310,51 @@ export function beatView(app: Controller): View {
         }, 'Vaciar todo'),
       ),
     );
-    if (app.state === 'playing' && app.mode === 'beat') {
-      markPlay(app.current.beatStep);
-      markBar(app.current.beatStep);
-    } else {
-      playingBar = -1;
-    }
+  }
+
+  /** Todos los compases en miniatura; tocar uno lo abre para editar. */
+  function renderOverview() {
+    const e = ed();
+    const p = e.pattern;
+    const per = pulsesPerBar(e.meter) * p.stepsPerBeat;
+    // En miniatura solo las voces que suenan
+    const withNotes = shownRows().filter((id) => p.tracks[id]?.some((l) => l > 0));
+    const rows = withNotes.length ? withNotes : shownRows().slice(0, 3);
+    const bars = Array.from({ length: p.bars }, (_, b) => {
+      const block = h('button', {
+        type: 'button',
+        class: 'ov-bar',
+        'aria-label': `Editar el compás ${b + 1}`,
+        onclick: () => {
+          barView = b;
+          gridMode = 'edit';
+          renderGrid();
+        },
+      });
+      const head = h('div', { class: 'ov-row ov-head', style: `--cols:${per}` }, h('span', { class: 'ov-lab' }, String(b + 1)));
+      for (let i = b * per; i < (b + 1) * per; i++) {
+        const c = h('i', { class: `ov-num${stepClass(i, per, p.stepsPerBeat)}` });
+        head.append(c);
+        addCol(i, c);
+      }
+      block.append(head);
+      for (const inst of rows) {
+        const r = h('div', { class: 'ov-row', style: `--cols:${per};--c:${familyColor(inst)}` }, h('span', { class: 'ov-lab' }, shortName(inst)));
+        for (let i = b * per; i < (b + 1) * per; i++) {
+          const c = h('i', { class: `ov-cell lvl-${levelAt(inst, i)}${stepClass(i, per, p.stepsPerBeat)}` });
+          r.append(c);
+          addCol(i, c);
+        }
+        block.append(r);
+      }
+      barTabs[b] = block;
+      return block;
+    });
+    gridPanel.classList.add('overview');
+    gridPanel.replaceChildren(
+      h('div', { class: 'grid-tools' }, h('p', { class: 'hint ov-hint' }, `${p.bars} ${p.bars === 1 ? 'compás' : 'compases'} · toca uno para editarlo`), modeButton()),
+      h('div', { class: 'ov-grid' }, bars),
+    );
   }
 
   let lastPointer = '';
@@ -290,7 +363,6 @@ export function beatView(app: Controller): View {
   window.addEventListener('pointercancel', () => (painting = null));
 
   function attachPainting(grid: HTMLElement) {
-
     const cellFrom = (target: EventTarget | null) => (target as HTMLElement | null)?.closest?.<HTMLButtonElement>('.bcell') ?? null;
     const instOf = (cell: HTMLElement) => cell.parentElement?.dataset.inst ?? '';
 
@@ -299,7 +371,7 @@ export function beatView(app: Controller): View {
       const i = Number(cell.dataset.i);
       const next = value ?? (levelAt(inst, i) === brush ? 0 : brush);
       app.setBeatCell(inst, i, next, record);
-      if (next > 0 && app.state !== 'playing') app.audio.preview(inst, [0, 0.3, 0.74, 1][next]);
+      if (next > 0 && app.state !== 'playing') app.audio.preview(inst, [0, 0.3, 0.74, 1, 0.9][next]);
       return next;
     };
 
@@ -333,14 +405,14 @@ export function beatView(app: Controller): View {
         const lv = levelAt(inst, i);
         const cls = `lvl-${lv}`;
         if (!c.classList.contains(cls)) {
-          c.classList.remove('lvl-0', 'lvl-1', 'lvl-2', 'lvl-3');
+          c.classList.remove('lvl-0', 'lvl-1', 'lvl-2', 'lvl-3', 'lvl-4');
           c.classList.add(cls);
           c.setAttribute('aria-pressed', String(lv > 0));
         }
       }
     }
     // Si se ha añadido una nota a una fila oculta, hay que redibujar
-    if (shownRows().length !== cellMap.size) renderGrid();
+    if (gridMode === 'edit' && shownRows().length !== cellMap.size) renderGrid();
     undoBtn.disabled = !app.canUndo;
   }
 
@@ -443,7 +515,6 @@ export function beatView(app: Controller): View {
   /* ---------- vista circular ---------- */
   const viz = new Visualizer('circle');
   const vizPanel = h('details', { class: 'panel viz-panel' }, h('summary', null, h('h3', null, 'Visualizador')), viz.el);
-  const ROW_COLORS = ['var(--brass)', 'var(--steel)', ...POLY_COLORS];
   /** Para cada instrumento: índice del golpe en la capa por paso del patrón */
   let vizIndex = new Map<InstrumentId, Map<number, number>>();
   let vizLen = 1;
@@ -465,14 +536,14 @@ export function beatView(app: Controller): View {
         if (lv > 0) {
           idx.set(i, positions.length);
           positions.push(i / vizLen);
-          levels.push(lv);
+          levels.push(Math.min(lv, 3)); // el flam se dibuja como acento
         }
       });
       vizIndex.set(inst, idx);
       layers.push({
         key: inst,
-        label: rowName(inst),
-        color: ROW_COLORS[layers.length % ROW_COLORS.length],
+        label: longName(inst),
+        color: familyColor(inst),
         positions,
         levels,
         ticks: layers.length === 0 ? pulses * e.pattern.bars : 0,

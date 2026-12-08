@@ -3,7 +3,7 @@
  * Afinación temperada igual: f = A4 · 2^((n − 69) / 12), con n el número MIDI.
  */
 
-export type TunerInstrument = 'guitar' | 'bass' | 'chromatic';
+export type TunerInstrument = 'guitar' | 'bass' | 'drum' | 'chromatic';
 export type Notation = 'latin' | 'english';
 
 export interface TuningDef {
