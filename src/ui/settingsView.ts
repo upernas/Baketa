@@ -192,6 +192,8 @@ export function settingsView(app: Controller): View {
         volume('metronome', 'Click', 1.5),
         volume('beat', 'Beat', 1.5),
         field('Sonido del beat', segmented([{ value: 'acoustic', label: 'Batería real' }, { value: 'synth', label: 'Sintetizado' }], s.settings.kit, (v) => set((x) => (x.kit = v as 'acoustic' | 'synth'))), 'inline'),
+        field('Audio', segmented([{ value: 'stable', label: 'Estable' }, { value: 'low', label: 'Baja latencia' }], s.settings.audioLatency, (v) => { set((x) => (x.audioLatency = v as 'stable' | 'low')); toast('Se aplica al volver a abrir la app'); }), 'inline'),
+        h('p', { class: 'hint' }, 'Estable usa un búfer de audio mayor para evitar cortes y tirones en el móvil. Baja latencia responde antes al tocar, pero puede dar saltos si el móvil va cargado. Tras cambiarlo, revisa el ajuste de sincronía visual.'),
         h('p', { class: 'hint' }, 'Batería real: grabaciones de una batería de jazz (Virtuosity Drums, licencia CC0) con tres dinámicas por instrumento. Pesan 1,5 MB y se descargan una vez.'),
       ),
       h(

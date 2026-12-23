@@ -60,6 +60,8 @@ export class AudioEngine {
   private kitPromise: Promise<void> | null = null;
   private rr = new Map<string, number>();
   kitKind: KitKind = 'acoustic';
+  /** Se lee al crear el AudioContext; cambiarlo requiere recargar la app. */
+  lowLatency = false;
 
   get ready(): boolean {
     return this.ctx !== null && this.buffers.size > 0;
@@ -87,7 +89,7 @@ export class AudioEngine {
       // iOS: reproducir aunque el interruptor de silencio esté activado
       if (nav.audioSession) nav.audioSession.type = 'playback';
 
-      const ctx = new AudioContext({ latencyHint: 'interactive' });
+      const ctx = new AudioContext({ latencyHint: this.lowLatency ? 'interactive' : 'playback' });
       this.ctx = ctx;
       void ctx.resume();
 

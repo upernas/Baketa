@@ -162,6 +162,8 @@ export interface Settings {
   visualOffsetMs: number;
   /** Sonido del beat: batería grabada o sintetizada */
   kit: 'acoustic' | 'synth';
+  /** Estable: búfer de audio mayor (sin cortes); baja: menos retraso */
+  audioLatency: 'stable' | 'low';
   keys: Record<Action, string>;
 }
 

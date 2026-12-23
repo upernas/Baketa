@@ -74,7 +74,8 @@ export interface Clock {
  * de tempo entra en el siguiente pulso sin saltos.
  */
 export class Transport {
-  lookahead = 0.12;
+  /** Margen programado por delante. Amplio para aguantar tirones del hilo principal y del audio en móviles. */
+  lookahead = 0.3;
   readonly intervalMs = 25;
   mode: PlayMode = 'metronome';
   running = false;
@@ -133,8 +134,9 @@ export class Transport {
   tick(): void {
     if (!this.running) return;
     const now = this.clock.now();
-    // Si el hilo principal estuvo bloqueado o la pestaña suspendida, se recoloca sin ráfagas.
-    if (this.nextTime < now - 0.08) {
+    // Tras un tirón corto se mantiene la rejilla: los golpes perdidos se saltan (flush los descarta)
+    // y el siguiente entra a tiempo. Solo si la pestaña estuvo suspendida (>2 s) se recoloca.
+    if (this.nextTime < now - 2) {
       this.nextTime = now + 0.03;
       this.pending = this.pending.filter((e) => e.kind === 'end');
     }
@@ -256,7 +258,7 @@ export class Transport {
         );
         continue;
       }
-      if (e.time < now - 0.03) continue;
+      if (e.time < now - 0.01) continue;
       if (e.kind === 'met') this.src.playMet(e);
       else if (e.kind === 'beat') this.src.playBeat(e);
       else if (e.kind === 'poly') this.src.playPoly(e);

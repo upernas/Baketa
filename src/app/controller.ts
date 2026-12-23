@@ -106,6 +106,7 @@ export class Controller {
 
     this.applyVolumes();
     this.audio.setKit(this.s.settings.kit);
+    this.audio.lowLatency = this.s.settings.audioLatency === 'low';
     store.subscribe((keys) => {
       if (keys.has('volumes') || keys.has('mixer') || keys.has('all')) this.applyVolumes();
       if (keys.has('settings') || keys.has('all')) this.audio.setKit(this.s.settings.kit);
@@ -113,7 +114,7 @@ export class Controller {
 
     document.addEventListener('visibilitychange', () => {
       // En segundo plano los temporizadores se ralentizan: se amplía la ventana de programación.
-      this.transport.lookahead = document.hidden ? 1.2 : 0.12;
+      this.transport.lookahead = document.hidden ? 1.2 : 0.3;
       if (!document.hidden && this.state === 'playing') void this.requestWakeLock();
     });
 

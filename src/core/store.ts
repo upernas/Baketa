@@ -83,6 +83,7 @@ export function defaultState(): AppState {
       wakeLock: true,
       visualOffsetMs: 0,
       kit: 'acoustic',
+      audioLatency: 'stable',
       keys: { ...DEFAULT_KEYS },
     },
   };
@@ -327,6 +328,7 @@ export function hydrate(raw: unknown): AppState {
       wakeLock: bool(st.wakeLock, true),
       visualOffsetMs: Math.round(num(st.visualOffsetMs, 0, -200, 200)),
       kit: st.kit === 'synth' ? 'synth' : 'acoustic',
+      audioLatency: st.audioLatency === 'low' ? 'low' : 'stable',
       keys: Object.fromEntries(
         (Object.keys(DEFAULT_KEYS) as Action[]).map((a) => [a, str(keys[a], DEFAULT_KEYS[a], 20)]),
       ) as Record<Action, string>,
