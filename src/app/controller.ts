@@ -1,3 +1,4 @@
+import { kitFor, resolveKit } from '../audio/kits';
 import { AudioEngine } from '../audio/engine';
 import { createTimer } from '../audio/timer';
 import { Transport, type ScheduledEvent, type TransportSource } from '../audio/transport';
@@ -105,11 +106,11 @@ export class Controller {
     });
 
     this.applyVolumes();
-    this.audio.setKit(this.s.settings.kit);
+    this.syncKit();
     this.audio.lowLatency = this.s.settings.audioLatency === 'low';
     store.subscribe((keys) => {
       if (keys.has('volumes') || keys.has('mixer') || keys.has('all')) this.applyVolumes();
-      if (keys.has('settings') || keys.has('all')) this.audio.setKit(this.s.settings.kit);
+      if (keys.has('settings') || keys.has('editor') || keys.has('all')) this.syncKit();
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -298,6 +299,13 @@ export class Controller {
     await this.audio.resume();
     const canResume = resume && this.state === 'paused' && mode === this.transport.mode && preview?.id === this.preview?.id;
     this.preview = preview;
+    this.syncKit();
+    // La primera vez se espera a la batería (como mucho 2,5 s) para no empezar con otro sonido
+    if (mode === 'beat' && !this.audio.kitReady) {
+      const turn = ++this.playTurn;
+      await Promise.race([this.audio.loadKit(this.audio.kitId), new Promise((r) => setTimeout(r, 2500))]);
+      if (turn !== this.playTurn) return;
+    } else this.playTurn++;
     this.audio.cancelScheduled();
     const from = canResume ? this.transport.position : { pulse: 0, elapsed: 0 };
     this.lastEnd = null;
@@ -311,6 +319,13 @@ export class Controller {
     this.setState('playing');
   }
 
+  private playTurn = 0;
+
+  /** Batería que corresponde a lo que suena: la elegida o, en automático, la del estilo. */
+  private syncKit(): void {
+    this.audio.setKit(resolveKit(this.s.settings.kit, this.preview ?? this.s.editor));
+  }
+
   pause(): void {
     if (this.state !== 'playing') return;
     this.transport.pause();
@@ -319,6 +334,7 @@ export class Controller {
   }
 
   stop(): void {
+    this.playTurn++;
     this.transport.stop();
     this.audio.cancelScheduled();
     this.setState('stopped');
@@ -343,6 +359,12 @@ export class Controller {
     }
     this.setBpm(g.bpm);
     void this.play('beat', g);
+  }
+
+  /** Pantalla encendida mientras se afina (manos ocupadas). */
+  keepAwake(on: boolean): void {
+    if (on) void this.requestWakeLock();
+    else if (this.state !== 'playing') void this.releaseWakeLock();
   }
 
   private async requestWakeLock(): Promise<void> {
@@ -570,12 +592,14 @@ export class Controller {
         meter: { ...g.meter },
         pattern: clonePattern(g.pattern),
         visible: [...visible],
+        kit: kitFor(g),
       };
       s.bpm = g.bpm;
       s.tab = 'beat';
     });
     // Si estaba sonando, continúa sin cortes con la copia editable
     if (wasPreviewing) this.preview = null;
+    this.syncKit();
   }
 
   saveEditor(asNew = false): Groove {
@@ -588,6 +612,7 @@ export class Controller {
       bpm: this.s.bpm,
       meter: { ...e.meter },
       pattern: clonePattern(e.pattern),
+      ...(e.kit ? { kit: e.kit } : {}),
     };
     this.store.update(['library', 'editor'], (s) => {
       const idx = s.library.user.findIndex((g) => g.id === id);

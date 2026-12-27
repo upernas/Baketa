@@ -6,8 +6,8 @@ el material de terceros que el proyecto utiliza y las obligaciones que conlleva.
 ## Lo que se distribuye al publicar la app
 
 La app compilada (`dist/` o `dist-single/baketa.html`) contiene estas cosas de
-terceros: los cuatro archivos de tipografía, dos librerías del afinador y las
-muestras de batería de Virtuosity Drums (solo en `dist/`; la versión de un solo
+terceros: los cuatro archivos de tipografía, una librería del afinador y las
+muestras de batería (solo en `dist/`; la versión de un solo
 archivo usa los sonidos sintetizados). Todo lo demás (código, sonidos
 sintetizados, iconos, grooves, textos) es original de este proyecto.
 
@@ -32,27 +32,30 @@ Obligaciones de la OFL 1.1, todas cubiertas por este repositorio:
 - Si se modifican las fuentes, no usar "Barlow" como nombre del resultado.
 - El software que las usa puede tener cualquier licencia; la OFL no se contagia.
 
-### Librerías del afinador
+### Librería del afinador
 
 | Librería | Versión | Origen | Licencia | Uso comercial | Obligación |
 | --- | --- | --- | --- | --- | --- |
-| pitchy (detección de tono, McLeod Pitch Method) | 4.1.0 | [github.com/ianprime0509/pitchy](https://github.com/ianprime0509/pitchy) | MIT | Sí | Incluir el aviso de copyright: `licenses/MIT-pitchy.txt` |
-| fft.js (dependencia de pitchy y usada directamente por el afinador de percusión) | 4.0.4 | [github.com/indutny/fft.js](https://github.com/indutny/fft.js) | MIT | Sí | Incluir el aviso de copyright: `licenses/MIT-fft.js.txt` |
+| fft.js (transformada de Fourier) | 4.0.4 | [github.com/indutny/fft.js](https://github.com/indutny/fft.js) | MIT | Sí | Incluir el aviso de copyright: `licenses/MIT-fft.js.txt` |
 
-Copyright 2018-2021 Ian Johnson (pitchy) y Copyright Fedor Indutny, 2017 (fft.js).
+Copyright Fedor Indutny, 2017 (fft.js).
 El paquete de fft.js no trae archivo LICENSE: su texto está al final de su README y
-se ha copiado tal cual. Los dos textos van también dentro de la app, en
+se ha copiado tal cual. El texto va también dentro de la app, en
 `licenses/`.
 
 ### Muestras de batería
 
 | Recurso | Origen | Licencia | Uso comercial | Obligación |
 | --- | --- | --- | --- | --- |
-| Virtuosity Drums (Versilian Studios) | [versilian-studios.com/virtuosity-drums](https://versilian-studios.com/virtuosity-drums/), [github.com/sfzinstruments/virtuosity_drums](https://github.com/sfzinstruments/virtuosity_drums) | CC0 1.0 Universal | Sí | Ninguna (dominio público). Se cita por cortesía; texto en `licenses/CC0-1.0-Virtuosity-Drums.txt` |
+| Virtuosity Drums (Versilian Studios) | [github.com/sfzinstruments/virtuosity_drums](https://github.com/sfzinstruments/virtuosity_drums) | CC0 1.0 Universal | Sí | Ninguna (dominio público). Se cita por cortesía; texto en `licenses/CC0-1.0-Virtuosity-Drums.txt` |
+| Big Rusty Drums (Karoryfer Samples) | [github.com/sfzinstruments/karoryfer.big-rusty-drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) | CC0 1.0 Universal | Sí | Ninguna (dominio público). Se cita por cortesía; texto en `licenses/CC0-1.0-Big-Rusty-Drums.txt` |
+| Gogodze Phu Vol II (Karoryfer Samples) | [github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii](https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii) | CC0 1.0 Universal | Sí | Ninguna (dominio público). Se cita por cortesía; texto en `licenses/CC0-1.0-Gogodze-Phu-Vol-II.txt` |
+| Swirly Drums (Karoryfer Samples) | [github.com/sfzinstruments/karoryfer.swirly-drums](https://github.com/sfzinstruments/karoryfer.swirly-drums) | CC0 1.0 Universal | Sí | Ninguna (dominio público). Se cita por cortesía; texto en `licenses/CC0-1.0-Swirly-Drums.txt` |
 
-Los archivos de `public/kit/` son derivados: suma de los micrófonos de bombo, caja
-y overhead de cada golpe, en mono a 44,1 kHz, recortados y nivelados. El tom medio
-se obtiene en la app bajando el tom agudo unos 3 semitonos.
+Los archivos de `public/kits/` (jazz, rock, vintage, brush y perc) son derivados:
+suma de varios micrófonos de cada golpe, en mono a 44,1 kHz, filtrados, recortados y
+nivelados con `scripts/build-kits.py`. Las carpetas 808 y 909 y la palmada son
+síntesis propia, sin grabaciones de esas máquinas.
 
 ## Lo que añade la aplicación Android
 

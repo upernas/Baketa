@@ -1,6 +1,6 @@
 import { parseMeter } from '../core/meter';
 import { parseTrack } from '../core/patterns';
-import type { Groove, InstrumentId, Level } from '../core/types';
+import type { Groove, InstrumentId, KitId, Level } from '../core/types';
 
 /**
  * Notación: X = acento, x = normal, g = ghost/suave, . = silencio.
@@ -22,6 +22,7 @@ interface GrooveDef {
   unit?: 2 | 4;
   level?: 1 | 2 | 3;
   notes?: string;
+  kit?: KitId;
   t: Record<InstrumentId, string>;
 }
 
@@ -108,7 +109,7 @@ const DEFS: Record<string, GrooveDef[]> = {
     { id: 'purdie', name: 'Half-time shuffle (estilo Purdie)', bpm: 88, spb: 3, level: 3,
       notes: 'Ghost notes en la nota central de cada tresillo; el golpe fuerte de caja, en el 3.',
       t: { hhc: 'X.x X.x X.x X.x', snare: '.g. .g. X.. .g.', kick: 'x.. ..x ... ..x' } },
-    { id: 'bonham-shuffle', name: 'Half-time shuffle con hi-hat abierto', bpm: 88, spb: 3, bars: 2, level: 3,
+    { id: 'bonham-shuffle', kit: 'rock', name: 'Half-time shuffle con hi-hat abierto', bpm: 88, spb: 3, bars: 2, level: 3,
       notes: 'Como el anterior, con una apertura en el último tresillo del 1 (al estilo de Bonham).',
       t: {
         hhc: 'X.. X.x X.x X.x|X.x X.x X.x X.x',
@@ -118,7 +119,7 @@ const DEFS: Record<string, GrooveDef[]> = {
       } },
     { id: 'motown', name: 'Motown (caja en los cuatro tiempos)', bpm: 120, spb: 2,
       t: { snare: 'x. X. x. X.', shaker: 'xx xx xx xx', kick: 'x. .x x. .x' } },
-    { id: 'train', name: 'Train beat', bpm: 130, spb: 4, level: 2,
+    { id: 'train', kit: 'brush', name: 'Train beat', bpm: 130, spb: 4, level: 2,
       notes: 'Semicorcheas continuas en la caja con acentos en 2 y 4 (country).',
       t: { snare: 'gggg Xggg gggg Xggg', kick: 'x... .... x... ....', hhp: '.... x... .... x...' } },
     { id: 'second-line', name: 'Estilo second line', bpm: 100, spb: 4, bars: 2, swing: 0.6, level: 3,
@@ -164,7 +165,7 @@ const DEFS: Record<string, GrooveDef[]> = {
         ride: 'x.x x.x x.x x.x', snare: 'g.. x.g g.. x.g',
         kick: 'g.. g.. g.. g..', hhp: '... x.. ... x..',
       } },
-    { id: 'jazz-waltz', name: 'Vals de jazz', bpm: 150, meter: '3/4', spb: 3, level: 2,
+    { id: 'jazz-waltz', kit: 'brush', name: 'Vals de jazz', bpm: 150, meter: '3/4', spb: 3, level: 2,
       t: { ride: 'x.. x.x x.x', hhp: '... x.. ...', kick: 'g.. ... ...', snare: '... ... ..g' } },
   ],
   Reggae: [
@@ -291,17 +292,17 @@ const DEFS: Record<string, GrooveDef[]> = {
       t: { kick: 'xxxx xxxx xxxx xxxx', snare: 'x.x. x.x. x.x. x.x.', crash: 'x.x. x.x. x.x. x.x.' } },
   ],
   'Electrónica y urbano': [
-    { id: 'disco', name: 'Disco', bpm: 120, spb: 4,
+    { id: 'disco', kit: 'vintage', name: 'Disco', bpm: 120, spb: 4,
       t: {
         kick: 'x... x... x... x...', snare: '.... x... .... x...',
         hhc: 'x... x... x... x...', hho: '..x. ..x. ..x. ..x.',
       } },
-    { id: 'house', name: 'House', bpm: 124, spb: 4,
+    { id: 'house', kit: '909', name: 'House', bpm: 124, spb: 4,
       t: {
         kick: 'x... x... x... x...', clap: '.... x... .... x...',
         hhc: 'xg.g xg.g xg.g xg.g', hho: '..x. ..x. ..x. ..x.',
       } },
-    { id: 'garage', name: '2-step garage', bpm: 132, spb: 4, swing: 0.6, level: 2,
+    { id: 'garage', kit: '909', name: '2-step garage', bpm: 132, spb: 4, swing: 0.6, level: 2,
       t: { kick: 'x... .... ..x. ....', snare: '.... x... .... x...', hhc: 'x.x. x.xx x.x. x.xx' } },
     { id: 'hiphop', name: 'Hip-hop', bpm: 90, spb: 4, swing: 0.6,
       t: { kick: 'x... ...x ..x. ....', snare: '.... x... .... x...', hhc: 'x.x. x.x. x.x. x.x.' } },
@@ -312,11 +313,11 @@ const DEFS: Record<string, GrooveDef[]> = {
         kick: 'x....... ......x. ..x..... ........',
         snare: '........ ........ X....... ........',
       } },
-    { id: 'rnb', name: 'R&B', bpm: 82, spb: 4, swing: 0.58,
+    { id: 'rnb', kit: '808', name: 'R&B', bpm: 82, spb: 4, swing: 0.58,
       t: { hhc: 'xgxg xgxg xgxg xgxg', rim: '.... x... .... x...', kick: 'x..x ...x ..x. ....' } },
     { id: 'reggaeton', name: 'Reggaetón (dembow)', bpm: 95, spb: 4,
       t: { kick: 'x... x... x... x...', snare: '...x ..x. ...x ..x.', hhc: 'x.x. x.x. x.x. x.x.' } },
-    { id: 'dnb', name: 'Drum & bass', bpm: 172, spb: 4, level: 2,
+    { id: 'dnb', kit: 'vintage', name: 'Drum & bass', bpm: 172, spb: 4, level: 2,
       t: { kick: 'x... .... ..x. ....', snare: '.... x..g .... x...', hhc: 'x.x. x.x. x.x. x.x.' } },
   ],
   Irregulares: [
@@ -359,17 +360,17 @@ const DEFS: Record<string, GrooveDef[]> = {
       t: { ride: 'x..x ..x. .x..', kick: 'x... .... ....', hhp: '.... x... x...', snare: '.... .... x...' } },
   ],
   Otros: [
-    { id: 'pop', name: 'Pop', bpm: 105, spb: 4,
+    { id: 'pop', kit: 'rock', name: 'Pop', bpm: 105, spb: 4,
       t: { kick: 'x... ..x. x.x. ....', snare: '.... x... .... x...', hhc: 'x.x. x.x. x.x. x.x.' } },
-    { id: 'afrobeat', name: 'Afrobeat', bpm: 110, spb: 4, level: 2,
+    { id: 'afrobeat', kit: 'vintage', name: 'Afrobeat', bpm: 110, spb: 4, level: 2,
       t: {
         hhc: 'x.x. xx.x x.x. xx..', hho: '.... .... .... ..x.',
         snare: '.... x... ..g. x..g', kick: 'x..x .... x... .x..',
         cowbell: 'x.x. .x.x .x.x .x..',
       } },
-    { id: 'waltz', name: 'Vals', bpm: 140, meter: '3/4', spb: 2,
+    { id: 'waltz', kit: 'brush', name: 'Vals', bpm: 140, meter: '3/4', spb: 2,
       t: { kick: 'x. .. ..', snare: '.. x. x.', hhp: '.. x. x.' } },
-    { id: 'ballad-68', name: 'Balada en 6/8', bpm: 56, meter: '6/8', spb: 3,
+    { id: 'ballad-68', kit: 'brush', name: 'Balada en 6/8', bpm: 56, meter: '6/8', spb: 3,
       t: { hhc: 'xxx xxx', snare: '... x..', kick: 'x.. ..x' } },
   ],
 };
@@ -386,6 +387,7 @@ function build(style: string, d: GrooveDef): Groove {
     builtin: true,
     notes: d.notes,
     level: d.level ?? 1,
+    ...(d.kit ? { kit: d.kit } : {}),
     pattern: {
       stepsPerBeat: d.spb,
       bars: d.bars ?? 1,

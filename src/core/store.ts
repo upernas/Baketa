@@ -1,10 +1,10 @@
 import { DEFAULT_ROWS, SOUND_MAP } from '../audio/sounds';
-import { A4_MAX, A4_MIN, TUNINGS } from './tuning';
+import { A4_MAX, A4_MIN, TUNER_INSTRUMENTS, TUNINGS, type TunerInstrument } from './tuning';
 import { BUILTIN_GROOVES } from '../data/grooves';
 import { clampBpm, pulsesPerBar, sanitizeMeter, subdivisionOptions, beatStepOptions } from './meter';
 import { clonePattern, defaultMetSteps, emptyPattern, patternLength } from './patterns';
 import type {
-  Action, AppState, BeatPattern, ClickMode, Groove, Level, MetStep, PolyLayer, PracticeState, RampAfter, RampMode, SeqBlock, Swing,
+  Action, AppState, BeatPattern, ClickMode, Groove, KitChoice, KitId, Level, MetStep, PolyLayer, PracticeState, RampAfter, RampMode, SeqBlock, Swing,
 } from './types';
 
 export const STORAGE_KEY = 'baketa:state:v1';
@@ -76,13 +76,13 @@ export function defaultState(): AppState {
     volumes: { master: 0.9, metronome: 0.85, beat: 0.85 },
     practice: defaultPractice(),
     library: { user: [], favorites: [] },
-    tuner: { instrument: 'guitar', tuning: { guitar: 'g-std', bass: 'b-std' }, a4: 440, notation: 'latin' },
+    tuner: { instrument: 'guitar', tuning: {}, view: 'needle', sensitivity: 'medium', accidentals: 'sharp', transpose: 0, a4: 440, notation: 'latin' },
     settings: {
       theme: 'dark',
       flash: false,
       wakeLock: true,
       visualOffsetMs: 0,
-      kit: 'acoustic',
+      kit: 'auto',
       audioLatency: 'stable',
       keys: { ...DEFAULT_KEYS },
     },
@@ -90,6 +90,10 @@ export function defaultState(): AppState {
 }
 
 /* ---------- validación ---------- */
+
+const KITS: KitChoice[] = ['auto', 'jazz', 'rock', 'vintage', 'brush', '808', '909', 'synth'];
+const kitProp = (v: unknown): { kit?: KitId } =>
+  v !== 'auto' && KITS.includes(v as KitChoice) ? { kit: v as KitId } : {};
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -142,6 +146,7 @@ export function sanitizeGroove(v: unknown): Groove | null {
     pattern,
     notes: typeof v.notes === 'string' ? v.notes.slice(0, 300) : undefined,
     level: v.level === 2 || v.level === 3 ? v.level : undefined,
+    ...kitProp(v.kit),
   };
 }
 
@@ -270,6 +275,7 @@ export function hydrate(raw: unknown): AppState {
         visible: Array.isArray(e.visible)
           ? e.visible.filter((id): id is string => typeof id === 'string' && !!SOUND_MAP.get(id)?.instrument)
           : s.editor.visible,
+        ...kitProp(e.kit),
       };
     }
   }
@@ -309,11 +315,15 @@ export function hydrate(raw: unknown): AppState {
   if (isObj(raw.tuner)) {
     const t = raw.tuner;
     const tn = isObj(t.tuning) ? t.tuning : {};
-    const valid = (id: unknown, inst: 'guitar' | 'bass', def: string) =>
-      TUNINGS.some((x) => x.id === id && x.instrument === inst) ? (id as string) : def;
     s.tuner = {
-      instrument: t.instrument === 'bass' || t.instrument === 'drum' || t.instrument === 'chromatic' ? t.instrument : 'guitar',
-      tuning: { guitar: valid(tn.guitar, 'guitar', 'g-std'), bass: valid(tn.bass, 'bass', 'b-std') },
+      instrument: TUNER_INSTRUMENTS.includes(t.instrument as TunerInstrument) ? (t.instrument as TunerInstrument) : 'guitar',
+      tuning: Object.fromEntries(
+        Object.entries(tn).filter(([inst, id]) => TUNINGS.some((x) => x.id === id && x.instrument === inst)),
+      ),
+      view: t.view === 'chart' ? 'chart' : 'needle',
+      sensitivity: t.sensitivity === 'low' || t.sensitivity === 'high' ? t.sensitivity : 'medium',
+      accidentals: t.accidentals === 'flat' ? 'flat' : 'sharp',
+      transpose: Math.round(num(t.transpose, 0, -12, 12)),
       a4: Math.round(num(t.a4, 440, A4_MIN, A4_MAX)),
       notation: t.notation === 'english' ? 'english' : 'latin',
     };
@@ -327,7 +337,7 @@ export function hydrate(raw: unknown): AppState {
       flash: bool(st.flash, false),
       wakeLock: bool(st.wakeLock, true),
       visualOffsetMs: Math.round(num(st.visualOffsetMs, 0, -200, 200)),
-      kit: st.kit === 'synth' ? 'synth' : 'acoustic',
+      kit: KITS.includes(st.kit as KitChoice) ? (st.kit as KitChoice) : 'auto',
       audioLatency: st.audioLatency === 'low' ? 'low' : 'stable',
       keys: Object.fromEntries(
         (Object.keys(DEFAULT_KEYS) as Action[]).map((a) => [a, str(keys[a], DEFAULT_KEYS[a], 20)]),

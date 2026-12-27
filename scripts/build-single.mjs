@@ -35,8 +35,8 @@ const banner = `<!--
   Licenciadas bajo la SIL Open Font License, Version 1.1:
   https://openfontlicense.org  ·  texto completo en licenses/OFL-1.1-Barlow.txt
 
-  Afinador: pitchy (Copyright 2018-2021 Ian Johnson) y fft.js (Copyright Fedor
-  Indutny, 2017), licencia MIT: licenses/MIT-pitchy.txt y licenses/MIT-fft.js.txt.
+  Afinador: fft.js (Copyright Fedor Indutny, 2017), licencia MIT:
+  licenses/MIT-fft.js.txt.
 
   Sonidos sintetizados por código; sin samples de terceros.
 -->

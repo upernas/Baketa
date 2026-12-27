@@ -67,11 +67,12 @@ CAJA DE RITMOS
 • Cuadrícula con 18 instrumentos y tres intensidades por nota.
 • De 1 a 8 compases, resolución hasta fusas, swing y bucle.
 • Colores por instrumento, acentos, ghost notes y flams.
-• Batería grabada real, vista en cuadrados, líneas o círculo y pantalla completa.
+• Siete baterías: rock, años 70, jazz, escobillas, tipo 808 y 909, y básica.
+• Vista en cuadrados, líneas o círculo y pantalla completa.
 • Mezclador con volumen y silencio por instrumento.
 • Click del metrónomo sincronizado con el beat.
 
-AFINADOR DE GUITARRA, BAJO Y PERCUSIÓN
+AFINADOR DE CUERDAS Y PERCUSIÓN
 • Afinaciones estándar y alternativas (drop D, DADGAD, medio tono abajo…),
   bajo de 4, 5 y 6 cuerdas y modo cromático.
 • Aguja en cents, cuerda detectada y tono de referencia para afinar de oído.

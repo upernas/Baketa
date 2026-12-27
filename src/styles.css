@@ -2817,6 +2817,53 @@ details.viz-panel[open] .viz-modes {
   }
 }
 
+.tn-viewbar {
+  justify-self: center;
+}
+
+.tn-chart {
+  display: block;
+  width: 100%;
+  height: 210px;
+}
+
+.tn-chart[hidden] {
+  display: none;
+}
+
+.tn-readout {
+  transition: opacity 0.2s;
+}
+
+.tn-display.held .tn-readout,
+.tn-display.held .g-needle {
+  opacity: 0.55;
+}
+
+.tn-string.locked {
+  border-color: var(--brass);
+  background: var(--brass);
+  color: var(--chip-ink);
+}
+
+.tn-string.locked small,
+.tn-string.locked sub {
+  color: inherit;
+}
+
+.tn-lockbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.tn-lockbar .hint {
+  margin: 0;
+}
+
 /* ---------- afinador de percusión ---------- */
 
 .tn-drum {
@@ -2856,9 +2903,6 @@ details.viz-panel[open] .viz-modes {
   color: var(--brass);
 }
 
-.tn-head .seg {
-  flex-wrap: wrap;
-}
 
 /* --- Editar / Ver y vista de solo lectura --- */
 
@@ -3090,4 +3134,56 @@ body.focus-mode .transport {
 
 .groove-actions .icon-btn {
   margin-left: auto;
+}
+
+.kit-select {
+  width: 100%;
+  max-width: 260px;
+  min-width: 0;
+}
+
+.view-grooves .kit-select {
+  flex: 1 1 calc(100% - 80px);
+  width: auto;
+}
+
+.tn-strings {
+  width: 100%;
+}
+
+.tn-strings[hidden] {
+  display: none;
+}
+
+.tn-display.live .tn-privacy {
+  display: none;
+}
+
+@media (min-width: 380px) {
+  .tn-head {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tn-head > :only-child,
+  .tn-head > .hint {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 759px) {
+  .view-tuner .gauge {
+    max-width: 290px;
+  }
+  .view-tuner .tn-chart {
+    height: 160px;
+  }
+  .view-tuner .tn-note {
+    font-size: 72px;
+  }
+  .view-tuner .tn-string {
+    min-height: 58px;
+  }
+  .view-tuner .tn-display {
+    padding-top: 12px;
+    gap: 8px;
+  }
 }

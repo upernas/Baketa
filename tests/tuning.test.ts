@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  TUNINGS, ReadingSmoother, freqToMidi, matchString, midiToFreq, nearestNote, noteName, parseNote, tuningsFor,
+  TUNINGS, freqToMidi, matchString, midiToFreq, nearestNote, noteName, parseNote, tuningsFor,
 } from '../src/core/tuning';
 
 describe('notas y frecuencias', () => {
@@ -44,6 +44,8 @@ describe('afinaciones', () => {
     for (const t of TUNINGS) {
       const midis = t.notes.map(parseNote);
       expect(midis.every(Number.isFinite), t.id).toBe(true);
+      // Ukelele y banjo tienen una cuerda aguda fuera de orden
+      if (t.id === 'u-std' || t.id === 'bj-std') continue;
       for (let i = 1; i < midis.length; i++) expect(midis[i], t.id).toBeGreaterThan(midis[i - 1]);
     }
     expect(new Set(TUNINGS.map((t) => t.id)).size).toBe(TUNINGS.length);
@@ -67,21 +69,6 @@ describe('afinaciones', () => {
     const m = matchString(82.4069 * 2 ** (-8 / 1200), bass, 440);
     expect(m.index).toBe(0);
     expect(m.cents).toBeCloseTo(-8, 2);
-  });
-});
-
-describe('suavizado de la lectura', () => {
-  it('usa la mediana y descarta un salto aislado', () => {
-    const s = new ReadingSmoother(5);
-    for (const v of [40.01, 40.02, 52, 40.0, 40.03]) s.push(v);
-    expect(s.value()).toBeCloseTo(40.02, 6);
-  });
-
-  it('se vacía al resetear', () => {
-    const s = new ReadingSmoother(3);
-    s.push(40);
-    s.reset();
-    expect(s.value()).toBeNull();
   });
 });
 

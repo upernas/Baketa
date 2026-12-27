@@ -35,7 +35,7 @@ Se publica en GitHub Pages y se instala desde el navegador en Android o iPhone.
 - Cada familia tiene su color (bombo, caja, hi-hat, platos, toms, percusión), el mismo que en *Grooves*. En el móvil los nombres se abrevian (BO, CJ, HH, T1…) y un compás de semicorcheas cabe entero en pantalla.
 - *Editar* / *Ver*: el mismo patrón se edita en la cuadrícula o solo se ve, en cuadrados (todos los compases), líneas o círculo. En *Ver*, al tocar un compás se abre para editarlo.
 - Botón de pantalla completa: oculta cabecera, pestañas y barra de reproducción, y deja play, stop y tempo dentro del panel. En el móvil en horizontal se ve en grande.
-- Sonido: batería grabada (por defecto) o sintetizada, en *Ajustes*. La grabada tiene tres dinámicas por instrumento, alterna variantes de cada golpe y la caja tiene flam grabado.
+- Siete baterías: Rock, Años 70, Jazz y Escobillas (grabadas), tipo 808 y tipo 909 (síntesis propia) y una básica sin descargas. En *Automática* cada groove usa la de su estilo. Las grabadas tienen tres dinámicas por instrumento y alternan variantes de cada golpe.
 - Mezclador con volumen y silencio por instrumento. El hi-hat cerrado corta al abierto, como en una batería real.
 - El play del beat maker siempre reproduce el beat del editor.
 
@@ -44,12 +44,12 @@ Se publica en GitHub Pages y se instala desde el navegador en Android o iPhone.
 - Clásicos y avanzados: breaks de estilo Funky Drummer y Amen, half-time shuffles, Motown, train beat, grooves lineales y de paradiddle, Mozambique, songo, baião, blast beats, trap con fusas, compases de 5/4, 7/8, 7/4, 9/8 y 11/8, y polirritmias 3:4 y 4:3.
 - Escuchar, ver en pantalla completa (cuadrados, líneas o círculo, con anterior/siguiente), abrir en el beat maker, favoritos, búsqueda, filtros por estilo y nivel, y grooves propios (guardar, duplicar, renombrar, eliminar).
 
-**Afinador** (pestaña *Afinador*): guitarra, bajo, percusión y cromático
-- Guitarra (estándar, drop D, medio tono y un tono abajo, drop C, DADGAD, abierta de Sol, 7 cuerdas), bajo (4, 5 y 6 cuerdas, drop D, medio tono abajo) y modo cromático para cualquier instrumento.
-- Aguja en cents, nota y frecuencia, cuerda detectada y aviso de "tensa" o "afloja". Tono de referencia al tocar cada cuerda.
-- La4 ajustable (415–466 Hz) y notación Do-Re-Mi o C-D-E.
-- Detección con el McLeod Pitch Method ([pitchy](https://github.com/ianprime0509/pitchy), MIT). Si el micrófono capta mejor el segundo armónico de una cuerda grave (habitual en el bajo con el micrófono del móvil), la lectura se asigna igualmente a su cuerda.
-- Percusión (cajas, bombos, toms, timbales, cajón…): se golpea cerca de cada tornillo y se muestra la frecuencia dominante del golpe (FFT con [fft.js](https://github.com/indutny/fft.js), MIT). Se fija un golpe como referencia y el resto se compara en Hz y cents, con indicación de apretar o aflojar, para igualar la tensión entre tornillos.
+**Afinador** (pestaña *Afinador*): cuerdas, percusión y cromático
+- Guitarra (8 afinaciones), bajo (5), ukelele, violín, viola, violonchelo, contrabajo, banjo, mandolina y modo cromático, con transposición para instrumentos en Si♭, Mi♭, Fa y La.
+- Vista de aguja o gráfica del tono en el tiempo. Reconoce la cuerda sola (manos libres) o se fija una tocándola. La última lectura se queda en pantalla al apagarse el sonido.
+- Sensibilidad del micrófono, elección de micrófono (evita el de los auriculares Bluetooth), La4 ajustable (415–466 Hz), Do-Re-Mi o C-D-E, sostenidos o bemoles, y nota de referencia continua.
+- Detección propia (`src/audio/pitch.ts`): picos del espectro que sobresalen del ruido y autocorrelación, con [fft.js](https://github.com/indutny/fft.js) (MIT). Probada con grabaciones reales de guitarra y bajo filtradas como un micrófono de móvil y con ruido a unos 10 dB: 98–99 % de lecturas correctas.
+- Percusión (cajas, bombos, toms…): se golpea cerca de cada tornillo y se muestra la frecuencia del golpe. Se fija uno como referencia y el resto se compara en Hz siguiendo el mismo modo de vibración, con indicación de apretar o aflojar.
 - El micrófono solo se abre al pulsar *Empezar a afinar* y se cierra al salir de la pestaña. El sonido se analiza en el dispositivo: no se graba ni se envía.
 
 **Ajustes** (botón del engranaje, arriba a la derecha)
@@ -96,9 +96,10 @@ src/
     transport.ts   planificador con look-ahead (el corazón del timing)
     timer.ts       temporizador en Web Worker con respaldo a setInterval
     timing.ts      cálculo de swing
-    engine.ts      AudioContext, buses de mezcla, reproducción programada
     sounds.ts      sonidos sintetizados
-    engine.ts      motor de audio y batería grabada (public/kit/)
+    engine.ts      motor de audio: mezcla, reproducción programada y baterías
+    kits.ts        lista de baterías y cuál usa cada estilo (public/kits/)
+    pitch.ts       detección de tono; drumPitch.ts, la de percusión
   core/            lógica pura sin DOM: tipos, compases, patrones, tap tempo,
                    modo práctica y estado persistente (localStorage)
   data/grooves.ts  biblioteca de grooves
@@ -125,14 +126,14 @@ Las pruebas simulan 10 minutos de reproducción con temporizador irregular y com
 ## Sonidos y licencias
 
 - **Código:** MIT (ver `LICENSE`).
-- **Batería grabada:** [Virtuosity Drums](https://versilian-studios.com/virtuosity-drums/) de Versilian Studios ([repositorio](https://github.com/sfzinstruments/virtuosity_drums)), licencia CC0 1.0 (dominio público). En `public/kit/` hay 53 golpes en FLAC mono (1,5 MB), mezclados desde sus micrófonos de bombo, caja y ambiente, recortados y nivelados con `scripts/build-kit.py`. Texto de la licencia en `licenses/CC0-1.0-Virtuosity-Drums.txt`.
-- **Sonidos sintetizados:** los clicks del metrónomo, la palmada, el wood block y la opción *Sintetizado* se generan por síntesis en `src/audio/sounds.ts`; forman parte del código y tienen su misma licencia.
+- **Baterías grabadas** (`public/kits/`, FLAC mono), todas CC0 1.0 (dominio público): [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) de Versilian Studios (Jazz y percusión), y [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) (Rock), [Gogodze Phu Vol II](https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii) (Años 70) y [Swirly Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums) (Escobillas) de Karoryfer Samples. Las mezcla, recorta y nivela `scripts/build-kits.py`, que también sintetiza las 808 y 909. Textos en `licenses/`.
+- **Sonidos sintetizados:** los clicks del metrónomo, el wood block y la batería básica se generan en `src/audio/sounds.ts`; las 808 y 909 imitan el tipo de sonido de aquellas máquinas sin usar grabaciones de ellas, y no tienen relación con sus fabricantes.
 - **Grooves:** transcripciones escritas para este proyecto. Los ritmos tradicionales (claves, cáscara, campana 12/8, tresillo…) son de dominio público. Los "clásicos" llevan el nombre del estilo y se basan en descripciones didácticas; no incluyen audio ni fragmentos de grabaciones.
 - **Visualizador:** implementación propia, inspirada en la idea de [polybeat](https://github.com/chunribu/polybeat) (polígonos concéntricos), sin usar su código.
-- **Afinador:** [pitchy](https://github.com/ianprime0509/pitchy) 4.1.0 y [fft.js](https://github.com/indutny/fft.js) 4.0.4 (dependencia de pitchy y usada también por el afinador de percusión), ambas MIT; textos en `licenses/`.
+- **Afinador:** [fft.js](https://github.com/indutny/fft.js) 4.0.4, MIT; texto en `licenses/`.
 - **Tipografías:** Barlow y Barlow Condensed, de Jeremy Tribby, bajo SIL Open Font License 1.1 (incluidas vía `@fontsource`). Su texto de licencia está en `licenses/`, y el HTML de un solo archivo lleva el aviso en una cabecera de comentario, como exige la OFL.
 
-El inventario completo de material de terceros y sus obligaciones está en [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Resumen: dentro de la app solo van las tipografías (OFL 1.1) y las dos librerías del afinador (MIT); el resto de dependencias (Vite, Vitest, TypeScript, Capacitor CLI) son de desarrollo y no entran en la app.
+El inventario completo de material de terceros y sus obligaciones está en [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). Resumen: dentro de la app solo van las tipografías (OFL 1.1) y la librería del afinador (MIT) y las muestras de batería (CC0); el resto de dependencias (Vite, Vitest, TypeScript, Capacitor CLI) son de desarrollo y no entran en la app.
 
 No hay API keys, analítica ni servicios externos. Los datos se guardan solo en el navegador (`localStorage`). El micrófono, que solo usa el afinador, se procesa en memoria y nunca sale del dispositivo.
 

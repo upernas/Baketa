@@ -1,3 +1,4 @@
+import { kitSelect } from './kitSelect';
 import type { Controller } from '../app/controller';
 import { INSTRUMENTS } from '../audio/sounds';
 import { meterKey, pulsesPerBar, subdivisionLabel } from '../core/meter';
@@ -133,6 +134,8 @@ export function groovesView(app: Controller): View {
       h(
         'div',
         { class: 'row wrap' },
+        h('span', { class: 'muted' }, 'Batería'),
+        kitSelect(app),
         h('span', { class: 'muted' }, 'Nivel'),
         segmented(
           [0, 1, 2, 3].map((n) => ({ value: n, label: n ? LEVEL_NAMES[n] : 'Todos' })),
@@ -284,6 +287,7 @@ export function groovesView(app: Controller): View {
   renderList();
 
   app.store.subscribe((keys) => {
+    if (keys.has('settings')) renderFilters();
     if (keys.has('library') || keys.has('all')) {
       (root.querySelector('.lib-title .muted') as HTMLElement).textContent = `${app.allGrooves().length} patrones`;
       renderFilters();

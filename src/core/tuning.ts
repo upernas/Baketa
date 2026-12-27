@@ -3,12 +3,30 @@
  * Afinación temperada igual: f = A4 · 2^((n − 69) / 12), con n el número MIDI.
  */
 
-export type TunerInstrument = 'guitar' | 'bass' | 'drum' | 'chromatic';
+export type StringInstrument =
+  | 'guitar' | 'bass' | 'ukulele' | 'violin' | 'viola' | 'cello' | 'doublebass' | 'banjo' | 'mandolin';
+export type TunerInstrument = StringInstrument | 'drum' | 'chromatic';
+export type Accidentals = 'sharp' | 'flat';
+
+export const INSTRUMENT_NAMES: Record<TunerInstrument, string> = {
+  chromatic: 'Cromático (cualquier nota)',
+  guitar: 'Guitarra',
+  bass: 'Bajo',
+  ukulele: 'Ukelele',
+  violin: 'Violín',
+  viola: 'Viola',
+  cello: 'Violonchelo',
+  doublebass: 'Contrabajo',
+  banjo: 'Banjo',
+  mandolin: 'Mandolina',
+  drum: 'Percusión (parches)',
+};
+export const TUNER_INSTRUMENTS = Object.keys(INSTRUMENT_NAMES) as TunerInstrument[];
 export type Notation = 'latin' | 'english';
 
 export interface TuningDef {
   id: string;
-  instrument: 'guitar' | 'bass';
+  instrument: StringInstrument;
   name: string;
   /** De la cuerda más grave a la más aguda, en notación inglesa con octava (E2, Eb2, F#3) */
   notes: string[];
@@ -28,9 +46,18 @@ export const TUNINGS: TuningDef[] = [
   { id: 'b-half', instrument: 'bass', name: 'Medio tono abajo', notes: ['Eb1', 'Ab1', 'Db2', 'Gb2'] },
   { id: 'b-5', instrument: 'bass', name: '5 cuerdas', notes: ['B0', 'E1', 'A1', 'D2', 'G2'] },
   { id: 'b-6', instrument: 'bass', name: '6 cuerdas', notes: ['B0', 'E1', 'A1', 'D2', 'G2', 'C3'] },
+  { id: 'u-std', instrument: 'ukulele', name: 'Estándar (Sol agudo)', notes: ['G4', 'C4', 'E4', 'A4'] },
+  { id: 'u-low', instrument: 'ukulele', name: 'Sol grave', notes: ['G3', 'C4', 'E4', 'A4'] },
+  { id: 'u-bar', instrument: 'ukulele', name: 'Barítono', notes: ['D3', 'G3', 'B3', 'E4'] },
+  { id: 'vn-std', instrument: 'violin', name: 'Estándar', notes: ['G3', 'D4', 'A4', 'E5'] },
+  { id: 'va-std', instrument: 'viola', name: 'Estándar', notes: ['C3', 'G3', 'D4', 'A4'] },
+  { id: 'vc-std', instrument: 'cello', name: 'Estándar', notes: ['C2', 'G2', 'D3', 'A3'] },
+  { id: 'db-std', instrument: 'doublebass', name: 'Orquesta', notes: ['E1', 'A1', 'D2', 'G2'] },
+  { id: 'bj-std', instrument: 'banjo', name: '5 cuerdas, abierta de Sol', notes: ['G4', 'D3', 'G3', 'B3', 'D4'] },
+  { id: 'mn-std', instrument: 'mandolin', name: 'Estándar', notes: ['G3', 'D4', 'A4', 'E5'] },
 ];
 
-export const tuningsFor = (instrument: 'guitar' | 'bass'): TuningDef[] =>
+export const tuningsFor = (instrument: StringInstrument): TuningDef[] =>
   TUNINGS.filter((t) => t.instrument === instrument);
 
 export const A4_MIN = 415;
@@ -40,6 +67,11 @@ const LETTERS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B:
 const NAMES: Record<Notation, string[]> = {
   latin: ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'],
   english: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'],
+};
+
+const FLATS: Record<Notation, string[]> = {
+  latin: ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si'],
+  english: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'],
 };
 
 /** 'E2' → 40, 'Eb2' → 39, 'F#3' → 54. NaN si no es válida. */
@@ -62,9 +94,9 @@ export function nearestNote(freq: number, a4: number): { midi: number; cents: nu
   return { midi, cents: (exact - midi) * 100 };
 }
 
-export function noteName(midi: number, notation: Notation): { name: string; octave: number } {
+export function noteName(midi: number, notation: Notation, acc: Accidentals = 'sharp'): { name: string; octave: number } {
   const pc = ((midi % 12) + 12) % 12;
-  return { name: NAMES[notation][pc], octave: Math.floor(midi / 12) - 1 };
+  return { name: (acc === 'flat' ? FLATS : NAMES)[notation][pc], octave: Math.floor(midi / 12) - 1 };
 }
 
 /**
@@ -88,24 +120,13 @@ export function matchString(freq: number, tuning: TuningDef, a4: number): { inde
   return { index: best.index, cents: best.cents };
 }
 
-/** Mediana de las últimas lecturas: descarta saltos aislados (golpes, armónicos sueltos). */
-export class ReadingSmoother {
-  private values: number[] = [];
-  constructor(private readonly size = 5) {}
-
-  push(v: number): void {
-    this.values.push(v);
-    if (this.values.length > this.size) this.values.shift();
-  }
-
-  value(): number | null {
-    if (!this.values.length) return null;
-    const s = [...this.values].sort((a, b) => a - b);
-    const mid = s.length >> 1;
-    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
-  }
-
-  reset(): void {
-    this.values = [];
-  }
+/**
+ * Desviación respecto a una cuerda fijada a mano. A más de 7 semitonos se prueba
+ * la octava vecina (el móvil puede captar solo los armónicos de una cuerda grave).
+ */
+export function centsToString(freq: number, midi: number, a4: number): number {
+  const d = freqToMidi(freq, a4) - midi;
+  if (Math.abs(d) <= 7) return d * 100;
+  const folded = d > 0 ? d - 12 : d + 12;
+  return (Math.abs(folded) < Math.abs(d) ? folded : d) * 100;
 }

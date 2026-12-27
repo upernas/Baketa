@@ -5,6 +5,7 @@ declare module 'fft.js' {
     readonly size: number;
     createComplexArray(): number[];
     realTransform(output: number[], input: ArrayLike<number>): void;
+    transform(out: number[], data: number[]): void;
     completeSpectrum(spectrum: number[]): void;
   }
 }

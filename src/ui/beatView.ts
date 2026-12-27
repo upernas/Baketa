@@ -1,10 +1,11 @@
+import { kitSelect } from './kitSelect';
 import type { Controller } from '../app/controller';
 import { INSTRUMENTS, SOUND_MAP, soundLabel } from '../audio/sounds';
 import { beatStepOptions, countLabels, isCompound, pulsesPerBar, subdivisionLabel } from '../core/meter';
 import { isPatternEmpty } from '../core/patterns';
 import type { InstrumentId, Level } from '../core/types';
 import { STYLES } from '../data/grooves';
-import { ICONS, h, icon, modal, range, segmented, select, toast, toggle } from './dom';
+import { ICONS, field, h, icon, modal, range, segmented, select, toast, toggle } from './dom';
 import { meterPicker, swingControl, type View } from './metronomeView';
 import { PatternStage, exitFocus, focusButton, focusTransport, isFocused, stageModes, type StageMode } from './patternStage';
 import { familyColor, familyOf, longName, shortName } from './instruments';
@@ -97,6 +98,7 @@ export function beatView(app: Controller): View {
         h(
           'div',
           { class: 'toggles' },
+          field('Batería', kitSelect(app)),
           toggle('Repetir en bucle', st().loop, (v) => app.store.update('loop', (s) => (s.loop = v))),
           toggle('Click del metrónomo', st().beatClick, (v) => app.store.update('beatClick', (s) => (s.beatClick = v)), 'Usa los sonidos y la subdivisión del metrónomo'),
         ),
@@ -519,7 +521,7 @@ export function beatView(app: Controller): View {
     }
     if (keys.has('cell')) syncCells();
     if (keys.has('library')) renderHead();
-    if (keys.has('loop') || keys.has('beatClick')) renderOpts();
+    if (keys.has('loop') || keys.has('beatClick') || keys.has('settings')) renderOpts();
     if (keys.has('mixer')) {
       renderGrid();
       renderMixer();

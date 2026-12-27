@@ -1,3 +1,8 @@
+import type { Accidentals, StringInstrument, TunerInstrument } from './tuning';
+
+export type KitId = 'jazz' | 'rock' | 'vintage' | 'brush' | '808' | '909' | 'synth';
+export type KitChoice = KitId | 'auto';
+
 /** 0 = silencio, 1 = suave / ghost, 2 = normal, 3 = acento */
 /** 0 silencio · 1 ghost · 2 normal · 3 acento · 4 flam (solo en el beat maker) */
 export type Level = 0 | 1 | 2 | 3 | 4;
@@ -67,6 +72,8 @@ export interface Groove {
   notes?: string;
   /** 1 básico, 2 intermedio, 3 avanzado */
   level?: 1 | 2 | 3;
+  /** Batería con la que suena en modo automático (si falta, la del estilo) */
+  kit?: KitId;
 }
 
 export interface EditorState {
@@ -77,6 +84,7 @@ export interface EditorState {
   meter: Meter;
   pattern: BeatPattern;
   visible: InstrumentId[];
+  kit?: KitId;
 }
 
 export type ClickMode = 'full' | 'beats' | 'downbeat' | 'silent';
@@ -141,9 +149,14 @@ export type Action = 'playPause' | 'bpmUp' | 'bpmDown' | 'tap' | 'reset';
 export type Tab = 'metronome' | 'beat' | 'grooves' | 'practice' | 'tuner' | 'settings';
 
 export interface TunerState {
-  instrument: 'guitar' | 'bass' | 'drum' | 'chromatic';
+  instrument: TunerInstrument;
   /** Afinación elegida para cada instrumento (id de TUNINGS) */
-  tuning: { guitar: string; bass: string };
+  tuning: Partial<Record<StringInstrument, string>>;
+  view: 'needle' | 'chart';
+  sensitivity: 'low' | 'medium' | 'high';
+  accidentals: Accidentals;
+  /** Semitonos que se suman a la nota mostrada en modo cromático (instrumentos transpositores) */
+  transpose: number;
   /** Frecuencia de referencia del La4, en Hz */
   a4: number;
   notation: 'latin' | 'english';
@@ -160,8 +173,8 @@ export interface Settings {
   flash: boolean;
   wakeLock: boolean;
   visualOffsetMs: number;
-  /** Sonido del beat: batería grabada o sintetizada */
-  kit: 'acoustic' | 'synth';
+  /** Batería del beat; «auto» usa la que pide el estilo de cada groove */
+  kit: KitChoice;
   /** Estable: búfer de audio mayor (sin cortes); baja: menos retraso */
   audioLatency: 'stable' | 'low';
   keys: Record<Action, string>;

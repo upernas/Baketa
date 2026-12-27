@@ -1,8 +1,9 @@
+import type { KitId } from '../core/types';
+import { PAN } from './kits';
 import { SOUNDS, SOUND_MAP, renderSound } from './sounds';
 
 type Bus = 'met' | 'beat';
 
-export type KitKind = 'acoustic' | 'synth';
 
 /** Una variante grabada: buffer y ganancia para igualar su capa de dinámica. */
 interface Take {
@@ -13,7 +14,7 @@ interface Take {
 type Layers = Partial<Record<'g' | 'n' | 'a', Take[]>>;
 type KitManifest = Record<string, Partial<Record<'g' | 'n' | 'a', [string, number][]>>>;
 
-/** Tom medio: no está grabado, se obtiene del tom agudo bajándolo unos 3 semitonos. */
+/** Tom medio: en la batería de jazz no está grabado y se obtiene del tom agudo bajándolo unos 3 semitonos. */
 const DERIVED: Record<string, { from: string; rate: number }> = { tomM: { from: 'tomH', rate: 0.84 } };
 /** Nivel general de las muestras respecto a los sonidos sintetizados. */
 const SAMPLE_GAIN = 0.62;
@@ -27,6 +28,12 @@ interface Scheduled {
 }
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
+
+const ctxPan = (ctx: AudioContext, v: number): StereoPannerNode => {
+  const p = ctx.createStereoPanner();
+  p.pan.value = v;
+  return p;
+};
 
 /** Curva de recorte suave: lineal casi hasta el final y sin pasar nunca de ±0,98. */
 function softClipCurve(): Float32Array<ArrayBuffer> {
@@ -56,10 +63,12 @@ export class AudioEngine {
   private initPromise: Promise<void> | null = null;
   private pendingLevels = { master: 0.9, met: 0.9, beat: 0.9 };
   private pendingChannels = new Map<string, number>();
-  private kit = new Map<string, Layers>();
-  private kitPromise: Promise<void> | null = null;
+  private kits = new Map<KitId, Map<string, Layers>>();
+  private kitJobs = new Map<KitId, Promise<void>>();
+  /** Percusión común (cencerro, clave, congas, shaker, palmada) */
+  private perc: Map<string, Layers> | null = null;
   private rr = new Map<string, number>();
-  kitKind: KitKind = 'acoustic';
+  kitId: KitId = 'rock';
   /** Se lee al crear el AudioContext; cambiarlo requiere recargar la app. */
   lowLatency = false;
 
@@ -126,7 +135,7 @@ export class AudioEngine {
 
       const rendered = await Promise.all(SOUNDS.map((s) => renderSound(s, ctx.sampleRate)));
       SOUNDS.forEach((s, i) => this.buffers.set(s.id, rendered[i]));
-      if (this.kitKind === 'acoustic') void this.loadKit();
+      void this.loadKit(this.kitId);
     })();
     return this.initPromise;
   }
@@ -142,83 +151,127 @@ export class AudioEngine {
     this.buffers.set(id, await this.ctx!.decodeAudioData(data));
   }
 
-  /**
-   * Batería acústica grabada (Virtuosity Drums, CC0). Se descarga en segundo plano;
-   * mientras no esté lista, o si falla (p. ej. la versión de un solo archivo), suenan
-   * los sonidos sintetizados.
-   */
-  loadKit(): Promise<void> {
-    if (this.kitPromise) return this.kitPromise;
+  /** Descarga y decodifica una batería. No falla: sin red suenan los sonidos sintetizados. */
+  loadKit(id: KitId): Promise<void> {
+    if (id === 'synth') return Promise.resolve();
+    const known = this.kitJobs.get(id);
+    if (known) return known;
     const ctx = this.ctx;
     if (!ctx) return Promise.resolve();
-    this.kitPromise = (async () => {
-      try {
-        const base = new URL('kit/', document.baseURI);
-        const res = await fetch(new URL('kit.json', base));
-        if (!res.ok) throw new Error(String(res.status));
-        const man = (await res.json()) as KitManifest;
-        const cache = new Map<string, Promise<AudioBuffer>>();
-        const get = (f: string) => {
-          if (!cache.has(f)) cache.set(f, fetch(new URL(f, base)).then((r) => r.arrayBuffer()).then((d) => ctx.decodeAudioData(d)));
-          return cache.get(f)!;
-        };
-        const kit = new Map<string, Layers>();
-        await Promise.all(
-          Object.entries(man).map(async ([id, layers]) => {
-            const out: Layers = {};
-            for (const [L, takes] of Object.entries(layers) as ['g' | 'n' | 'a', [string, number][]][]) {
-              out[L] = await Promise.all(takes.map(async ([f, gain]) => ({ buf: await get(f), gain })));
-            }
-            kit.set(id, out);
-          }),
-        );
-        this.kit = kit;
-      } catch {
-        this.kitPromise = null;
+    const job = Promise.all([this.fetchKit(ctx, id), this.perc ?? this.fetchKit(ctx, 'perc')])
+      .then(([kit, perc]) => {
+        this.perc = perc;
+        this.kits.set(id, kit);
+        // Cada batería ocupa unos 15 MB en memoria: se conservan las tres últimas
+        for (const old of [...this.kits.keys()]) {
+          if (this.kits.size <= 3) break;
+          if (old === id || old === this.kitId) continue;
+          this.kits.delete(old);
+          this.kitJobs.delete(old);
+        }
+      })
+      .catch(() => {
+        this.kitJobs.delete(id);
+      });
+    this.kitJobs.set(id, job);
+    return job;
+  }
+
+  private async fetchKit(ctx: AudioContext, folder: string): Promise<Map<string, Layers>> {
+    const base = new URL(`kits/${folder}/`, document.baseURI);
+    const res = await fetch(new URL('kit.json', base));
+    if (!res.ok) throw new Error(String(res.status));
+    const man = (await res.json()) as KitManifest;
+    const cache = new Map<string, Promise<AudioBuffer>>();
+    const get = (f: string) => {
+      if (!cache.has(f)) {
+        cache.set(f, fetch(new URL(f, base)).then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.arrayBuffer();
+        }).then((d) => ctx.decodeAudioData(d)));
       }
-    })();
-    return this.kitPromise;
+      return cache.get(f)!;
+    };
+    const kit = new Map<string, Layers>();
+    await Promise.all(
+      Object.entries(man).map(async ([id, layers]) => {
+        const out: Layers = {};
+        for (const [L, takes] of Object.entries(layers) as ['g' | 'n' | 'a', [string, number][]][]) {
+          out[L] = await Promise.all(takes.map(async ([f, gain]) => ({ buf: await get(f), gain })));
+        }
+        kit.set(id, out);
+      }),
+    );
+    return kit;
   }
 
+  /** Descarga los archivos de todas las baterías (el service worker los guarda) para usarlas sin conexión. */
+  async downloadKits(ids: KitId[], onProgress: (done: number, total: number) => void): Promise<boolean> {
+    try {
+      const urls: string[] = [];
+      for (const folder of [...ids.filter((i) => i !== 'synth'), 'perc']) {
+        const base = new URL(`kits/${folder}/`, document.baseURI);
+        const man = (await (await fetch(new URL('kit.json', base))).json()) as KitManifest;
+        for (const layers of Object.values(man)) for (const takes of Object.values(layers)) for (const [f] of takes ?? []) urls.push(new URL(f, base).href);
+      }
+      const list = [...new Set(urls)];
+      for (let i = 0; i < list.length; i += 6) {
+        await Promise.all(list.slice(i, i + 6).map(async (u) => {
+          const r = await fetch(u);
+          if (!r.ok) throw new Error(String(r.status));
+          await r.arrayBuffer();
+        }));
+        onProgress(Math.min(i + 6, list.length), list.length);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** ¿Está lista la batería elegida? */
   get kitReady(): boolean {
-    return this.kit.size > 0;
+    return this.kitId === 'synth' || this.kits.has(this.kitId);
   }
 
-  setKit(kind: KitKind): void {
-    this.kitKind = kind;
-    if (kind === 'acoustic' && this.ctx) void this.loadKit();
+  setKit(id: KitId): void {
+    this.kitId = id;
+    if (this.ctx) void this.loadKit(id);
   }
 
   private take(id: string, layer: 'g' | 'n' | 'a'): (Take & { rate: number }) | null {
-    const d = DERIVED[id];
-    const src = this.kit.get(d ? d.from : id);
-    if (!src) return null;
-    const list = src[layer] ?? src.n ?? src.a ?? src.g;
+    const kit = this.kits.get(this.kitId);
+    if (!kit) return null;
+    let rate = 1;
+    let src = kit.get(id) ?? this.perc?.get(id);
+    if (!src && DERIVED[id]) {
+      src = kit.get(DERIVED[id].from);
+      rate = DERIVED[id].rate;
+    }
+    const list = src && (src[layer] ?? src.n ?? src.a ?? src.g);
     if (!list?.length) return null;
     const k = (this.rr.get(id + layer) ?? 0) + 1;
     this.rr.set(id + layer, k);
-    return { ...list[k % list.length], rate: d?.rate ?? 1 };
+    return { ...list[k % list.length], rate };
   }
 
   /**
    * Golpe de un instrumento del beat con su nivel (1 ghost, 2 normal, 3 acento, 4 flam).
-   * Con la batería acústica cada nivel usa su grabación y se alternan variantes
-   * (round robin) con una pequeña variación de volumen, como un batería real.
+   * Cada nivel usa su propia grabación y se alternan variantes con una pequeña
+   * variación de volumen, como un batería real (las cajas de ritmos no varían).
    */
   hit(id: string, time: number, level: number, scale = 1, bus: Bus = 'beat'): void {
     if (!level) return;
-    if (this.kitKind === 'acoustic' && this.kitReady) {
-      const human = 1 + (Math.random() - 0.5) * 0.12;
-      if (level === 4) {
-        const flam = id === 'snare' ? this.take('snareFlam', 'n') : null;
-        if (flam) return this.playBuf(id, flam.buf, time, flam.gain * SAMPLE_GAIN * scale * human, bus, flam.rate);
-        const grace = this.take(id, 'g');
-        if (grace && time - FLAM_GAP > this.now()) this.playBuf(id, grace.buf, time - FLAM_GAP, grace.gain * SAMPLE_GAIN * scale * 0.8, bus, grace.rate);
-        level = 3;
-      }
-      const t = this.take(id, level === 1 ? 'g' : level === 3 ? 'a' : 'n');
-      if (t) return this.playBuf(id, t.buf, time, t.gain * SAMPLE_GAIN * scale * human, bus, t.rate);
+    const machine = this.kitId === '808' || this.kitId === '909';
+    const k = SAMPLE_GAIN * scale * (machine ? 1 : 1 + (Math.random() - 0.5) * 0.14);
+    if (level === 4) {
+      const flam = id === 'snare' && this.kits.get(this.kitId)?.has('snareFlam') ? this.take('snareFlam', 'n') : null;
+      if (flam) return this.playBuf(id, flam.buf, time, flam.gain * k, bus, flam.rate);
+      const grace = this.take(id, 'g');
+      if (grace && time - FLAM_GAP > this.now()) this.playBuf(id, grace.buf, time - FLAM_GAP, grace.gain * k * 1.2, bus, grace.rate);
     }
+    const t = this.take(id, level === 1 ? 'g' : level >= 3 ? 'a' : 'n');
+    if (t) return this.playBuf(id, t.buf, time, t.gain * k, bus, t.rate);
     if (level === 4 && time - FLAM_GAP > this.now()) this.play(id, time - FLAM_GAP, 0.32 * scale, bus);
     this.play(id, time, SYNTH_GAIN[level] * scale, bus);
   }
@@ -244,7 +297,9 @@ export class AudioEngine {
     if (!g && this.ctx) {
       g = this.ctx.createGain();
       g.gain.value = this.pendingChannels.get(id) ?? 1;
-      g.connect(this.buses.beat);
+      const pan = PAN[id] ? ctxPan(this.ctx, PAN[id]) : null;
+      if (pan) g.connect(pan).connect(this.buses.beat);
+      else g.connect(this.buses.beat);
       this.channels.set(id, g);
     }
     return g!;
@@ -318,6 +373,39 @@ export class AudioEngine {
       osc.start(t);
       osc.stop(t + seconds + 0.05);
       osc.onended = () => g.disconnect();
+    });
+  }
+
+  private droneStop: (() => void) | null = null;
+
+  /** Nota de referencia mantenida hasta que se llame con null. Lleva armónicos para que un móvil la dé en graves. */
+  drone(freq: number | null): void {
+    this.droneStop?.();
+    this.droneStop = null;
+    if (freq === null) return;
+    let cancelled = false;
+    this.droneStop = () => (cancelled = true);
+    void this.init().then(() => {
+      void this.resume();
+      const ctx = this.ctx;
+      if (!ctx || cancelled) return;
+      const g = ctx.createGain();
+      const t = ctx.currentTime;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.32, t + 0.05);
+      g.connect(this.master);
+      const osc = ctx.createOscillator();
+      osc.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, 0.55, 0.35, 0.2, 0.12, 0.07])));
+      osc.frequency.value = freq;
+      osc.connect(g);
+      osc.start(t);
+      osc.onended = () => g.disconnect();
+      this.droneStop = () => {
+        const e = ctx.currentTime;
+        g.gain.cancelScheduledValues(e);
+        g.gain.setTargetAtTime(0, e, 0.03);
+        osc.stop(e + 0.25);
+      };
     });
   }
 

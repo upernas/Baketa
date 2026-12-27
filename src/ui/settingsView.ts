@@ -3,6 +3,8 @@ import { pulsesPerBar } from '../core/meter';
 import { trackToString } from '../core/patterns';
 import { DEFAULT_KEYS, STATE_VERSION, defaultState, hydrate, sanitizeGroove } from '../core/store';
 import type { Action, Groove } from '../core/types';
+import { KITS } from '../audio/kits';
+import { kitSelect } from './kitSelect';
 import { confirmDialog, field, h, modal, range, segmented, toast, toggle } from './dom';
 import type { View } from './metronomeView';
 
@@ -191,10 +193,23 @@ export function settingsView(app: Controller): View {
         volume('master', 'General', 1.5),
         volume('metronome', 'Click', 1.5),
         volume('beat', 'Beat', 1.5),
-        field('Sonido del beat', segmented([{ value: 'acoustic', label: 'Batería real' }, { value: 'synth', label: 'Sintetizado' }], s.settings.kit, (v) => set((x) => (x.kit = v as 'acoustic' | 'synth'))), 'inline'),
+        field('Batería del beat', kitSelect(app), 'inline'),
+        h('p', { class: 'hint' }, 'Automática usa la que pide el estilo de cada groove. Rock (grande y contundente), Años 70 (seca y cálida), Jazz (con resonancia) y Escobillas son baterías grabadas, con licencia CC0. Las 808 y 909 son síntesis propia. Cada una pesa unos 2 MB y se descarga una vez.'),
+        'serviceWorker' in navigator && !('Capacitor' in window)
+          ? h('button', {
+              type: 'button', class: 'btn small',
+              onclick: async (ev: Event) => {
+                const b = ev.currentTarget as HTMLButtonElement;
+                b.disabled = true;
+                const ok = await app.audio.downloadKits(KITS.map((k) => k.id), (n, t) => (b.textContent = `Descargando… ${Math.round((n / t) * 100)} %`));
+                b.disabled = false;
+                b.textContent = ok ? 'Baterías descargadas' : 'Descargar todas las baterías (12 MB)';
+                toast(ok ? 'Ya puedes usar todas las baterías sin conexión' : 'No se ha podido completar la descarga');
+              },
+            }, 'Descargar todas las baterías (12 MB)')
+          : null,
         field('Audio', segmented([{ value: 'stable', label: 'Estable' }, { value: 'low', label: 'Baja latencia' }], s.settings.audioLatency, (v) => { set((x) => (x.audioLatency = v as 'stable' | 'low')); toast('Se aplica al volver a abrir la app'); }), 'inline'),
         h('p', { class: 'hint' }, 'Estable usa un búfer de audio mayor para evitar cortes y tirones en el móvil. Baja latencia responde antes al tocar, pero puede dar saltos si el móvil va cargado. Tras cambiarlo, revisa el ajuste de sincronía visual.'),
-        h('p', { class: 'hint' }, 'Batería real: grabaciones de una batería de jazz (Virtuosity Drums, licencia CC0) con tres dinámicas por instrumento. Pesan 1,5 MB y se descargan una vez.'),
       ),
       h(
         'div',

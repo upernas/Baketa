@@ -9,11 +9,13 @@ import FFT from 'fft.js';
  * 1. detectar el golpe por un salto brusco de energía,
  * 2. saltar el ataque (ruido del palo) y analizar unos 0,4 s,
  * 3. transformada de Fourier con ventana de Hann y relleno de ceros,
- * 4. pico dominante entre 30 y 1100 Hz, afinado con interpolación parabólica.
+ * 4. picos entre 30 y 1100 Hz, afinados con interpolación parabólica.
  *
- * El resultado es el tono dominante del golpe: golpeando a 2–3 cm del aro
- * delante de un tensor es el "tono del tensor" que se iguala al afinar; en el
- * centro, con el otro parche apagado, suele ser la fundamental.
+ * Qué pico se da: el mismo tambor reparte su energía de forma distinta en cada
+ * golpe, así que el más fuerte va saltando de un modo a otro. Por eso, sin
+ * referencia se toma el más grave de los que suenan con fuerza, y con una
+ * referencia fijada se busca el pico más cercano a ella: así todos los tornillos
+ * se comparan en el mismo modo de vibración.
  */
 
 export const DRUM_RANGE = { min: 30, max: 1100 };
@@ -59,8 +61,16 @@ export interface HitReading {
   prominence: number;
 }
 
-/** Tono dominante del golpe que empieza en `onset`, o null si no hay tono claro. */
-export function analyzeHit(buf: Float32Array, sampleRate: number, onset: number): HitReading | null {
+/** Un pico cuenta como «fuerte» desde esta fracción del mayor. */
+const STRONG = 0.4;
+/** Margen de búsqueda alrededor de la referencia (±3,5 semitonos). */
+const NEAR = 3.5 / 12;
+
+/**
+ * Tono del golpe que empieza en `onset`, o null si no hay tono claro. Con `near`
+ * (Hz de la referencia) sigue el mismo modo de vibración que la referencia.
+ */
+export function analyzeHit(buf: Float32Array, sampleRate: number, onset: number, near: number | null = null): HitReading | null {
   if (onset < 0) return null;
   const start = onset + Math.round(SKIP_ATTACK * sampleRate);
   const len = Math.min(buf.length - start, Math.round(WINDOW * sampleRate), FFT_SIZE);
@@ -90,14 +100,38 @@ export function analyzeHit(buf: Float32Array, sampleRate: number, onset: number)
   }
   const sorted = Float64Array.from(mag).sort();
   const median = sorted[sorted.length >> 1] + 1e-12;
-  const prominence = mag[peak] / median;
-  if (prominence < MIN_PROMINENCE || peak === 0 || peak === mag.length - 1) return null;
+  if (mag[peak] / median < MIN_PROMINENCE) return null;
 
+  const peaks: { k: number; m: number }[] = [];
+  const reach = Math.max(2, Math.round(5 / binHz)); // máximo en ±5 Hz
+  for (let k = 1; k < mag.length - 1; k++) {
+    const m = mag[k];
+    if (m < median * MIN_PROMINENCE || m <= mag[k - 1] || m < mag[k + 1]) continue;
+    let top = true;
+    for (let j = Math.max(0, k - reach); j <= Math.min(mag.length - 1, k + reach) && top; j++) top = mag[j] <= m;
+    if (top) peaks.push({ k, m });
+  }
+  if (!peaks.length) return null;
+  let chosen = peaks.find((p) => p.m >= mag[peak] * STRONG) ?? peaks[0];
+  if (near !== null) {
+    let best = -1;
+    for (const p of peaks) {
+      const dist = Math.abs(Math.log2(((lo + p.k) * binHz) / near));
+      if (dist > NEAR || p.m < mag[peak] * 0.05) continue;
+      const score = p.m * Math.exp(-((dist / 0.12) ** 2));
+      if (score > best) {
+        best = score;
+        chosen = p;
+      }
+    }
+    if (best < 0) return null;
+  }
+  const at = chosen.k;
   // Interpolación parabólica sobre el logaritmo de la magnitud
-  const a = Math.log(mag[peak - 1] + 1e-12);
-  const b = Math.log(mag[peak] + 1e-12);
-  const c = Math.log(mag[peak + 1] + 1e-12);
+  const a = Math.log(mag[at - 1] + 1e-12);
+  const b = Math.log(mag[at] + 1e-12);
+  const c = Math.log(mag[at + 1] + 1e-12);
   const delta = (0.5 * (a - c)) / (a - 2 * b + c || 1e-12);
-  const freq = (lo + peak + Math.max(-0.5, Math.min(0.5, delta))) * binHz;
-  return { freq, prominence };
+  const freq = (lo + at + Math.max(-0.5, Math.min(0.5, delta))) * binHz;
+  return { freq, prominence: mag[at] / median };
 }

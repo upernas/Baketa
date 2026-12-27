@@ -51,10 +51,12 @@ describe('afinador de percusión', () => {
     expect(b.freq - a.freq).toBeLessThan(2.5);
   });
 
-  it('si un sobretono suena más que la fundamental, da el sobretono (tono junto al tensor)', () => {
-    const buf = hit(180, { modes: [0.3, 1, 0.3, 0.2] });
-    const r = analyzeHit(buf, SR, findOnset(buf, SR))!;
-    expect(Math.abs(r.freq - 180 * 1.593)).toBeLessThan(1.5);
+  it('con referencia sigue el mismo modo aunque otro suene más fuerte', () => {
+    const buf = hit(180, { modes: [0.12, 1, 0.3, 0.2] });
+    const at = findOnset(buf, SR);
+    expect(Math.abs(analyzeHit(buf, SR, at)!.freq - 180 * 1.593)).toBeLessThan(1.5);
+    expect(Math.abs(analyzeHit(buf, SR, at, 178)!.freq - 180)).toBeLessThan(1.5);
+    expect(Math.abs(analyzeHit(buf, SR, at, 290)!.freq - 180 * 1.593)).toBeLessThan(1.5);
   });
 
   it('ignora ruido sin tono', () => {
